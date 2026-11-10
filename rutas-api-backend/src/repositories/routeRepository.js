@@ -31,6 +31,8 @@ const getWritableData = (data) =>
   );
 
 export const routeRepository = {
+  exists: async (filter) => Boolean(await Route.exists(filter).setOptions({ includeDeleted: true })),
+
   findAll: async (filters = {}) => {
     const allowedFilters = ['categoryId', 'locationId', 'guideId', 'createdByUserId', 'difficulty', 'status', 'isActive'];
     const filter = Object.fromEntries(allowedFilters.filter((field) => Object.hasOwn(filters, field)).map((field) => [field, filters[field]]));

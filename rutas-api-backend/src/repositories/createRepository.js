@@ -8,6 +8,9 @@ export const createRepository = (model, writableFields, populate = []) => {
     );
 
   return {
+    // Consulta sin populate; el servicio proporciona el filtro de integridad.
+    exists: async (filter) => Boolean(await model.exists(filter).setOptions({ includeDeleted: true })),
+
     findAll: async (filter = {}) => {
       const { includeDeleted: requestedIncludeDeleted, ...conditions } = filter;
       const includeDeleted = requestedIncludeDeleted === true;

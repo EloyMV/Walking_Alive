@@ -5,6 +5,7 @@ class CategoryService extends EntityService {
   constructor() {
     super({
       repository: categoryRepository,
+      entity: 'category',
       label: 'Categoría',
       fields: ['name', 'description', 'url_image', 'status', 'isActive'],
       slugMaxLength: 150

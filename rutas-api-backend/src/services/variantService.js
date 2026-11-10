@@ -1,19 +1,16 @@
 import { EntityService } from './entityService.js';
 import { variantRepository } from '../repositories/variantRepository.js';
-import { routeRepository } from '../repositories/routeRepository.js';
 
 class VariantService extends EntityService {
   constructor() {
     super({
       repository: variantRepository,
+      entity: 'variant',
       label: 'Variante',
       fields: [
         'routeId', 'name', 'description', 'sku', 'price', 'currency',
         'capacity', 'minimumAge', 'includesTransport', 'url_image', 'status', 'isActive'
       ],
-      relations: [
-        { field: 'routeId', repository: routeRepository, label: 'Ruta', required: true }
-      ]
     });
   }
 

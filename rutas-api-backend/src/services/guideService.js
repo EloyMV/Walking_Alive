@@ -1,19 +1,16 @@
 import { EntityService } from './entityService.js';
 import { guideRepository } from '../repositories/guideRepository.js';
-import { userRepository } from '../repositories/userRepository.js';
 
 class GuideService extends EntityService {
   constructor() {
     super({
       repository: guideRepository,
+      entity: 'guide',
       label: 'Guía',
       fields: [
         'userId', 'name', 'description', 'email', 'phone', 'licenseNumber',
         'specialty', 'url_image', 'status', 'isActive'
       ],
-      relations: [
-        { field: 'userId', repository: userRepository, label: 'Usuario', required: true }
-      ]
     });
   }
 

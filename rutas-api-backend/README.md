@@ -96,7 +96,25 @@ Cada entidad tiene un servicio exportado desde `src/services/<entidad>Service.js
 
 Los métodos siguen el patrón de rutas: `createUser`, `getAllUsers`, `getUserById`, `getUserBySlug`, `updateUser` y `deleteUser`, con los nombres correspondientes en cada servicio. También ofrecen `updateAssociations`, `changeStatus`, `changeIsActive`, `softDelete` y `restoreDelete`. Los slugs se generan automáticamente; los campos de auditoría se ignoran en los payloads. Los conflictos de email y SKU devuelven un error 409.
 
-Las referencias enviadas deben apuntar a documentos no borrados. Al actualizar o restaurar se comprueban las referencias efectivas, incluidas las que ya estaban guardadas. El borrado es lógico y no se propaga a otras entidades; `deleteUser` y sus equivalentes informan si el documento ya estaba borrado.
+### Integridad referencial restrictiva
+
+`src/services/referentialIntegrity.js` declara las siete relaciones una sola vez y centraliza las comprobaciones de referencias y dependencias inversas. Tanto `EntityService` como `RouteService` reutilizan estas reglas; los repositorios solo consultan o escriben datos.
+
+| Dependiente | Referencia | Entidad relacionada | Obligatoria |
+| --- | --- | --- | --- |
+| Usuario | `roleId` | Rol | Sí |
+| Guía | `userId` | Usuario | Sí |
+| Variante | `routeId` | Ruta | Sí |
+| Ruta | `categoryId` | Categoría | No |
+| Ruta | `locationId` | Ubicación | No |
+| Ruta | `guideId` | Guía | No |
+| Ruta | `createdByUserId` | Usuario | No |
+
+Crear, editar, activar y restaurar exige referencias existentes, con `isActive: true` y sin `deletedAt`. En ediciones parciales se valida el resultado completo, incluidas las referencias anteriores que no se envían en el parche. Las consultas de validación no usan `populate`, para conservar el ID real de una referencia eliminada. Las opcionales admiten `null` o ausencia; si se facilita un ID, debe cumplir la misma regla. El campo de texto `location` mantiene su compatibilidad cuando no hay `locationId`.
+
+Eliminar o deshabilitar se bloquea si hay dependientes activos **o** no eliminados; por tanto, un dependiente inactivo pero no eliminado también bloquea. Solo un dependiente eliminado e inactivo deja de bloquear. Primero hay que eliminar o desvincular los dependientes; no hay borrados ni cambios en cascada. La regla también cubre `softDelete`, los alias públicos, `updateAssociations` y los parches con `isActive: false`. `deleteUser` y sus equivalentes mantienen la respuesta idempotente si el documento ya estaba borrado.
+
+Los errores identifican el campo y la entidad de la relación: formato u obligatoriedad inválidos devuelven 400; referencias inexistentes o eliminadas, 404; referencias inactivas u operaciones bloqueadas por dependientes, 409. El frontend presenta esos mensajes mediante su manejo de errores existente. `status` conserva su significado y sigue siendo independiente de `isActive`.
 
 Rutas, usuarios, categorías, ubicaciones, guías y variantes admiten `url_image` al crear o actualizar. Cada elemento debe ser una URL HTTP/HTTPS; `[]` quita todas las imágenes. No se admiten archivos ni existe una colección independiente.
 

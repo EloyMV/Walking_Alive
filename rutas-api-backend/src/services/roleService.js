@@ -5,6 +5,7 @@ class RoleService extends EntityService {
   constructor() {
     super({
       repository: roleRepository,
+      entity: 'role',
       label: 'Rol',
       fields: ['name', 'description', 'status', 'isActive']
     });

@@ -1,16 +1,15 @@
 import { userRepository } from '../repositories/userRepository.js';
-import { roleRepository } from '../repositories/roleRepository.js';
 import { EntityService } from './entityService.js';
 
 class UserService extends EntityService {
   constructor() {
     super({
       repository: userRepository,
+      entity: 'user',
       label: 'Usuario',
       fields: [
         'roleId', 'name', 'lastName', 'email', 'passwordHash', 'phone', 'url_image', 'status', 'isActive'
       ],
-      relations: [{ field: 'roleId', repository: roleRepository, label: 'Rol', required: true }],
       slugSource: (data) => `${data.name || ''} ${data.lastName || ''}`,
       slugFields: ['name', 'lastName'],
       sanitize: (plain) => {

@@ -1,25 +1,27 @@
 import mongoose from 'mongoose';
 import { generateSlug } from '../utils/slug.util.js';
 import { AppError } from '../utils/app-error.js';
+import { relationsFor, ensureValidRelations, ensureValidUpdate, ensureNoDependents } from './referentialIntegrity.js';
 
-// Operaciones comunes; cada servicio declara sus campos, relaciones y reglas propias.
+// Operaciones comunes; cada servicio declara su entidad, campos y reglas propias.
 export class EntityService {
   constructor({
-    repository, label, fields, relations = [],
+    repository, label, fields, entity,
     slugSource = (data) => data.name, slugFields = ['name'], slugMaxLength = 300,
     sanitize = (plain) => plain, validate = async () => {}
   }) {
     Object.assign(this, {
-      repository, label, relations, slugSource, slugFields, slugMaxLength,
+      repository, label, entity, slugSource, slugFields, slugMaxLength,
       sanitize, validate
     });
+    this.relations = relationsFor(entity);
     const protectedFields = ['_id', 'id', 'slug', 'deletedAt', 'createdAt', 'updatedAt', '__v'];
     this.fields = fields.filter((field) => !protectedFields.includes(field));
   }
 
   async create(payload) {
     const data = this.#toPayload(payload);
-    await this.#ensureValidRelations(data);
+    await ensureValidRelations(this.entity, data);
     await this.validate(data, null);
     const reservedSlugs = new Set();
     let created;
@@ -81,7 +83,7 @@ export class EntityService {
       throw new AppError('Debe proporcionar al menos un campo para actualizar', 400);
     }
     const effective = { ...current, ...data };
-    await this.#ensureValidRelations(effective);
+    await ensureValidUpdate(this.entity, id, current, data);
     await this.validate(data, current);
     const rebuildSlug = this.slugFields.some((field) => Object.hasOwn(data, field));
     const reservedSlugs = new Set();
@@ -108,7 +110,8 @@ export class EntityService {
   }
 
   async softDelete(id) {
-    this.#validateObjectId(id);
+    await this.#getCurrent(id);
+    await ensureNoDependents(this.entity, id, 'eliminar');
     const document = await this.repository.softDelete(id);
     if (!document) throw this.#notFound();
     return this.#present(document);
@@ -119,7 +122,8 @@ export class EntityService {
     const current = await this.repository.findByIdIncludingDeleted(id);
     if (!current) throw this.#notFound();
     if (current.deletedAt) return { alreadyDeleted: true };
-    await this.repository.softDelete(id);
+    await ensureNoDependents(this.entity, id, 'eliminar');
+    if (!await this.repository.softDelete(id)) throw this.#notFound();
     return { alreadyDeleted: false };
   }
 
@@ -127,7 +131,7 @@ export class EntityService {
     const current = await this.#getCurrent(id, true);
     if (!current.deletedAt) throw this.#notFound();
     // Restaurar no debe volver a introducir referencias a documentos borrados.
-    await this.#ensureValidRelations(current);
+    await ensureValidRelations(this.entity, current);
     await this.validate({}, current);
     const document = await this.repository.restoreDelete(id);
     if (!document) throw this.#notFound();
@@ -172,18 +176,6 @@ export class EntityService {
     const current = await this.repository.findByIdIncludingDeleted(id);
     if (!current || (!includeDeleted && current.deletedAt)) throw this.#notFound();
     return this.#toPlain(current);
-  }
-
-  async #ensureValidRelations(data) {
-    for (const { field, repository, label, required = false } of this.relations) {
-      const id = data[field];
-      if (id === null || id === undefined) {
-        if (required) throw new AppError(`${field} es obligatorio`, 400);
-        continue;
-      }
-      this.#validateObjectId(id, `${field} debe ser un ID válido de MongoDB`);
-      if (!await repository.findById(id)) throw new AppError(`${label} asociado no encontrado`, 404);
-    }
   }
 
   async #buildUniqueSlug(data, excludeId, reservedSlugs) {

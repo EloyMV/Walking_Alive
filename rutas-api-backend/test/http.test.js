@@ -210,13 +210,32 @@ test('Controladores y rutas HTTP con MongoDB', async (t) => {
         await request('POST', endpoint, 400, { ...payloadFor(name), [field]: null });
         await request('POST', endpoint, 404, { ...payloadFor(name), [field]: String(new mongoose.Types.ObjectId()) });
 
-        const childPath = `${endpoint}/${documents[name]._id}`;
-        const parentPath = `${endpoints[parent]}/${documents[parent]._id}`;
+        // Probar el padre borrado sin retirar registros del grafo principal.
+        const isolatedParentPayload = parent === 'role'
+          ? { name: 'Rol HTTP para referencias borradas' }
+          : parent === 'user'
+          ? { ...payloadFor('user'), name: 'Usuario padre HTTP aislado', email: 'padre-relaciones@http.test' }
+          : {
+            title: 'Ruta HTTP aislada para referencias borradas', locationId: documents.location._id,
+            distanceKm: 3, difficulty: 'fácil'
+          };
+        const isolatedParent = await request('POST', endpoints[parent], 201, isolatedParentPayload);
+        const isolatedValues = {
+          user: { name: 'Usuario hijo HTTP aislado', email: 'hijo-relaciones@http.test' },
+          guide: {
+            name: 'Guía hija HTTP aislada', email: 'guia-relaciones@http.test', licenseNumber: 'HTTP-RELACIONES'
+          },
+          variant: { name: 'Variante hija HTTP aislada', sku: 'HTTP-RELACIONES' }
+        };
+        const isolatedPayload = { ...payloadFor(name), ...isolatedValues[name], [field]: isolatedParent._id };
+        const isolatedChild = await request('POST', endpoint, 201, isolatedPayload);
+        const childPath = `${endpoint}/${isolatedChild._id}`;
+        const parentPath = `${endpoints[parent]}/${isolatedParent._id}`;
         await request('DELETE', childPath, 204);
         await request('DELETE', parentPath, 204);
         try {
           await request('PATCH', `${childPath}/restore`, 404);
-          await request('POST', endpoint, 404, payloadFor(name));
+          await request('POST', endpoint, 404, isolatedPayload);
         } finally {
           await request('PATCH', `${parentPath}/restore`, 200);
           await request('PATCH', `${childPath}/restore`, 200);

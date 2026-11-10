@@ -5,6 +5,7 @@ class LocationService extends EntityService {
   constructor() {
     super({
       repository: locationRepository,
+      entity: 'location',
       label: 'Ubicación',
       fields: [
         'name', 'description', 'meetingPoint', 'city', 'region', 'country',

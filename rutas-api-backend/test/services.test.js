@@ -136,12 +136,32 @@ test('Servicios de las entidades del seed con MongoDB', async (t) => {
         await assert.rejects(service.updateAssociations(documents[name]._id, { [field]: null }), { statusCode: 400 });
 
         const parentService = parent === 'route' ? routeService : services[parent];
-        await service.softDelete(documents[name]._id);
-        await parentService.softDelete(documents[parent]._id);
-        await assert.rejects(create(payloadFor(name)), { statusCode: 404 });
-        await assert.rejects(service.restoreDelete(documents[name]._id), { statusCode: 404 });
-        await parentService.restoreDelete(documents[parent]._id);
-        await service.restoreDelete(documents[name]._id);
+        // Las parejas aisladas permiten retirar el padre sin afectar a otros dependientes.
+        const isolatedParent = parent === 'role'
+          ? await parentService.createRole({ name: 'Rol para referencias borradas' })
+          : parent === 'user'
+          ? await parentService.createUser({
+            ...payloadFor('user'), name: 'Usuario padre aislado', email: 'padre-relaciones@services.test'
+          })
+          : await parentService.createRoute({
+            title: 'Ruta aislada para referencias borradas', locationId: documents.location._id,
+            distanceKm: 3, difficulty: 'fácil'
+          });
+        const isolatedValues = {
+          user: { name: 'Usuario hijo aislado', email: 'hijo-relaciones@services.test' },
+          guide: {
+            name: 'Guía hija aislada', email: 'guia-relaciones@services.test', licenseNumber: 'SERVICES-RELACIONES'
+          },
+          variant: { name: 'Variante hija aislada', sku: 'SERVICES-RELACIONES' }
+        };
+        const isolatedPayload = { ...payloadFor(name), ...isolatedValues[name], [field]: isolatedParent._id };
+        const isolatedChild = await create(isolatedPayload);
+        await service.softDelete(isolatedChild._id);
+        await parentService.softDelete(isolatedParent._id);
+        await assert.rejects(create(isolatedPayload), { statusCode: 404 });
+        await assert.rejects(service.restoreDelete(isolatedChild._id), { statusCode: 404 });
+        await parentService.restoreDelete(isolatedParent._id);
+        await service.restoreDelete(isolatedChild._id);
       }
     });
 

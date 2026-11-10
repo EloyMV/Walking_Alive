@@ -1,12 +1,9 @@
 import mongoose from 'mongoose';
 import { routeRepository } from '../repositories/routeRepository.js';
-import { categoryRepository } from '../repositories/categoryRepository.js';
-import { locationRepository } from '../repositories/locationRepository.js';
-import { guideRepository } from '../repositories/guideRepository.js';
-import { userRepository } from '../repositories/userRepository.js';
 import { generateSlug } from '../utils/slug.util.js';
 import { AppError } from '../utils/app-error.js';
 import { ROUTE_STATUSES } from '../utils/routeStatus.js';
+import { relationsFor, ensureValidRelations, ensureValidUpdate, ensureNoDependents } from './referentialIntegrity.js';
 
 class RouteService {
   async createRoute(payload) {
@@ -15,7 +12,7 @@ class RouteService {
     if (data.minParticipants === undefined) data.minParticipants = 1;
     if (data.maxParticipants === undefined) data.maxParticipants = 20;
     this.#validateParticipants(data.minParticipants, data.maxParticipants);
-    await this.#ensureValidRelations(data);
+    await ensureValidRelations('route', data);
 
     if (await routeRepository.isTitleUsed(data.title)) {
       throw new AppError('Ya existe una ruta con este título', 409);
@@ -58,7 +55,7 @@ class RouteService {
   }
 
   async updateRoute(id, payload) {
-    const current = await this.findById(id);
+    const current = await this.#getCurrent(id);
     const data = this.#toRoutePayload(payload);
     if (Object.keys(data).length === 0) {
       throw new AppError('Debe proporcionar al menos un campo para actualizar', 400);
@@ -68,7 +65,7 @@ class RouteService {
     const minParticipants = Object.hasOwn(data, 'minParticipants') ? data.minParticipants : (current.minParticipants ?? 1);
     const maxParticipants = Object.hasOwn(data, 'maxParticipants') ? data.maxParticipants : (current.maxParticipants ?? 20);
     this.#validateParticipants(minParticipants, maxParticipants);
-    await this.#ensureValidRelations(data);
+    await ensureValidUpdate('route', id, current, data);
 
     if (Object.hasOwn(data, 'title') && await routeRepository.isTitleUsed(data.title, id)) {
       throw new AppError('Ya existe una ruta con este título', 409);
@@ -91,7 +88,7 @@ class RouteService {
 
   async updateAssociations(id, payload) {
     const data = this.#toRoutePayload(payload);
-    const fields = ['categoryId', 'locationId', 'guideId', 'createdByUserId'];
+    const fields = relationsFor('route').map(({ field }) => field);
     const associations = Object.fromEntries(fields.filter((field) => Object.hasOwn(data, field)).map((field) => [field, data[field]]));
     return this.updateRoute(id, associations);
   }
@@ -105,12 +102,14 @@ class RouteService {
     const current = await routeRepository.findByIdIncludingDeleted(id);
     if (!current) throw new AppError('Ruta no encontrada', 404);
     if (current.deletedAt) return { alreadyDeleted: true };
-    await routeRepository.softDelete(id);
+    await ensureNoDependents('route', id, 'eliminar');
+    if (!await routeRepository.softDelete(id)) throw new AppError('Ruta no encontrada', 404);
     return { alreadyDeleted: false };
   }
 
   async softDelete(id) {
-    this.#validateObjectId(id);
+    await this.#getCurrent(id);
+    await ensureNoDependents('route', id, 'eliminar');
     const route = await routeRepository.softDelete(id);
     if (!route) throw new AppError('Ruta no encontrada', 404);
     return route;
@@ -121,6 +120,7 @@ class RouteService {
     if (typeof isActive !== 'boolean') {
       throw new AppError('isActive debe ser un booleano', 400);
     }
+    await ensureValidUpdate('route', id, await this.#getCurrent(id), { isActive });
     const route = await routeRepository.changeIsActive(id, isActive);
     if (!route) throw new AppError('Ruta no encontrada', 404);
     return route;
@@ -129,31 +129,28 @@ class RouteService {
   async changeStatus(id, status) {
     this.#validateObjectId(id);
     this.#validateStatus(status);
+    await ensureValidRelations('route', await this.#getCurrent(id));
     const route = await routeRepository.changeStatus(id, status);
     if (!route) throw new AppError('Ruta no encontrada', 404);
     return route;
   }
 
   async restoreDelete(id) {
-    this.#validateObjectId(id);
+    const current = await this.#getCurrent(id, true);
+    if (!current.deletedAt) throw new AppError('Ruta no encontrada', 404);
+    await ensureValidRelations('route', current);
     const route = await routeRepository.restoreDelete(id);
     if (!route) throw new AppError('Ruta no encontrada', 404);
     return route;
   }
 
-  async #ensureValidRelations(payload) {
-    const relations = [
-      ['categoryId', categoryRepository, 'Categoría'],
-      ['locationId', locationRepository, 'Ubicación'],
-      ['guideId', guideRepository, 'Guía'],
-      ['createdByUserId', userRepository, 'Usuario creador']
-    ];
-    for (const [field, repository, label] of relations) {
-      if (!Object.hasOwn(payload, field) || payload[field] === null) continue;
-      this.#validateObjectId(payload[field], `${field} debe ser un ID válido de MongoDB`);
-      const exists = await repository.findById(payload[field]);
-      if (!exists) throw new AppError(`${label} asociado no encontrado`, 404);
+  async #getCurrent(id, includeDeleted = false) {
+    this.#validateObjectId(id);
+    const current = await routeRepository.findByIdIncludingDeleted(id);
+    if (!current || (!includeDeleted && current.deletedAt)) {
+      throw new AppError('Ruta no encontrada', 404);
     }
+    return typeof current.toObject === 'function' ? current.toObject({ virtuals: true }) : { ...current };
   }
 
   #validateObjectId(id, message = 'Formato de ID inválido') {
