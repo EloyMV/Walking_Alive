@@ -25,8 +25,10 @@ export const errorHandler = (err, req, res, next) => {
 
   if (err.code === 11000) {
     statusCode = 409;
-    message = 'Ya existe una ruta con ese slug';
+    message = 'Ya existe un registro con ese valor único';
   }
+
+  if (statusCode >= 500) message = 'Error interno del servidor';
 
   res.status(statusCode).json({
     error: true,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import mongoose from 'mongoose';
 import app from '../src/app.js';
+import { createAdminSession } from '../test-support/adminSession.js';
 import { Route } from '../src/models/Route.js';
 import { routeService } from '../src/services/routeService.js';
 import { changeStatusSchema, createRouteSchema, getRoutesSchema, updateRouteSchema } from '../src/routes/routeRoutes.js';
@@ -34,9 +35,10 @@ test('Estados de rutas con MongoDB: persistencia, disponibilidad independiente y
     server = app.listen(0, '127.0.0.1');
     await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
     const baseUrl = `http://127.0.0.1:${server.address().port}/api/routes`;
+    const token = await createAdminSession();
     const request = async (method, path, expected, body) => {
       const response = await fetch(baseUrl + path, {
-        method, headers: { 'Content-Type': 'application/json' },
+        method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: body === undefined ? undefined : JSON.stringify(body)
       });
       assert.equal(response.status, expected, `${method} ${path}`);

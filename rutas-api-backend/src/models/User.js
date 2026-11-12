@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { imageUrlArrayField } from '../utils/urlImage.js';
+import { stripUserSecrets } from '../utils/user.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -65,8 +66,8 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-    toJSON: { getters: true },
-    toObject: { getters: true }
+    toJSON: { getters: true, transform: stripUserSecrets },
+    toObject: { getters: true, transform: stripUserSecrets }
   }
 );
 

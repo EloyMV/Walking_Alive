@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import mongoose from 'mongoose';
 import app from '../src/app.js';
+import { createAdminSession } from '../test-support/adminSession.js';
 import { roleService } from '../src/services/roleService.js';
 import { userService } from '../src/services/userService.js';
 import { categoryService } from '../src/services/categoryService.js';
@@ -258,12 +259,13 @@ test('Integridad restrictiva de todas las relaciones en services con MongoDB', a
         server.once('error', reject);
       });
       const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
+      const token = await createAdminSession();
       const { parent: category, child: route } = await pair(relations[3]);
       const variant = await create('Variant', { routeId: idOf(route) });
       const request = async (method, path, expectedStatus, body) => {
         const response = await fetch(baseUrl + path, {
           method,
-          headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+          headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
           body: body === undefined ? undefined : JSON.stringify(body)
         });
         const text = await response.text();

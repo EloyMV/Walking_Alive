@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import mongoose from 'mongoose';
 import app from '../src/app.js';
+import { createAdminSession } from '../test-support/adminSession.js';
 
 const idOf = (value) => String(value?._id ?? value);
 const assertNoPasswordHash = (value) => {
@@ -26,11 +27,12 @@ test('Controladores y rutas HTTP con MongoDB', async (t) => {
       server.once('error', reject);
     });
     const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
+    const token = await createAdminSession();
     assert.equal((await fetch(`${baseUrl}/images`)).status, 404);
     const request = async (method, path, status, payload) => {
       const response = await fetch(baseUrl + path, {
         method,
-        headers: payload === undefined ? {} : { 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${token}`, ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }) },
         body: payload === undefined ? undefined : JSON.stringify(payload)
       });
       const text = await response.text();
@@ -333,7 +335,8 @@ test('Controladores y rutas HTTP con MongoDB', async (t) => {
       await request('PATCH', `/locations/${documents.location._id}`, 400, { latitude: 100 });
       await request('PATCH', `/variants/${documents.variant._id}`, 400, { price: '-1' });
       await request('PATCH', `/variants/${documents.variant._id}`, 400, { capacity: 1.5 });
-      await request('PATCH', `/users/${documents.user._id}`, 400, { password: 'no-es-un-campo-del-modelo' });
+      await request('PATCH', `/users/${documents.user._id}`, 400, { password: 'corta' });
+      await request('PATCH', `/users/${documents.user._id}`, 200, { password: 'PasswordHTTP123!' });
     });
   } finally {
     if (server) {

@@ -2,24 +2,15 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { userController } from '../controllers/userController.js';
 import { validateRequest } from '../middlewares/validateRequest.js';
-import { urlImageSchema } from '../utils/urlImage.js';
+import { userBody as body } from '../validators/userSchemas.js';
+import { authenticate } from '../middlewares/authenticate.js';
+import { authorize } from '../middlewares/authorize.js';
 
 const router = Router();
+router.use(authenticate, authorize('administrador'));
 const mongoId = z.string().regex(/^[a-fA-F0-9]{24}$/, 'Formato de ID inválido');
 const idParams = z.object({ id: mongoId });
 const status = z.string().trim().min(1).max(50);
-const body = z.object({
-  roleId: mongoId,
-  name: z.string().trim().min(1).max(150),
-  lastName: z.string().trim().min(1).max(150),
-  email: z.string().trim().min(1).max(150).toLowerCase(),
-  passwordHash: z.string().min(1),
-  phone: z.string().trim().max(30).nullable().optional(),
-  url_image: urlImageSchema,
-  status: status.optional(),
-  isActive: z.boolean().optional()
-}).strict();
-
 const queryShape = {
   includeDeleted: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
   _id: mongoId.optional(),
@@ -27,7 +18,7 @@ const queryShape = {
 };
 // Validar filtros simples y convertir los booleanos de la query explícitamente.
 for (const [field, schema] of Object.entries(body.shape)) {
-  if (field === 'passwordHash' || field === 'url_image') continue;
+  if (field === 'password' || field === 'passwordHash' || field === 'url_image') continue;
   let input = z.string().trim();
   if (field === 'isActive') input = z.enum(['true', 'false']).transform((value) => value === 'true');
   queryShape[field] = input.pipe(schema).optional();
@@ -37,7 +28,11 @@ const schemas = {
   list: z.object({ query: z.object(queryShape).strict() }),
   getById: z.object({ params: idParams }),
   getBySlug: z.object({ params: z.object({ slug: z.string().trim().min(1) }) }),
-  create: z.object({ body }),
+  create: z.object({ body: body.refine((data) => Boolean(data.password || data.passwordHash), {
+    message: 'Debe proporcionar password o passwordHash'
+  }).refine((data) => !(data.password && data.passwordHash), {
+    message: 'Usa password o passwordHash, no ambos'
+  }) }),
   update: z.object({
     params: idParams,
     body: body.partial().refine((data) => Object.keys(data).length > 0, {
