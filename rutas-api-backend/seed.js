@@ -8,10 +8,12 @@ import { Guide } from './src/models/Guide.js';
 import { Route } from './src/models/Route.js';
 import { Variant } from './src/models/Variant.js';
 import { generateSlug } from './src/utils/slug.util.js';
+import { hashPassword, passwordSchema } from './src/utils/password.js';
 
 dotenv.config();
 
-const buildSeedData = () => {
+const buildSeedData = async () => {
+  const seedPassword = passwordSchema.parse(process.env.SEED_PASSWORD);
   const roles = [
     { name: 'Administrador', description: 'Gestiona usuarios, rutas y contenidos' },
     { name: 'Guía', description: 'Organiza y acompaña las rutas' },
@@ -19,21 +21,22 @@ const buildSeedData = () => {
   ].map((data) => new Role({ ...data, slug: generateSlug(data.name) }));
   const roleBySlug = Object.fromEntries(roles.map((role) => [role.slug, role]));
 
-  const users = [
+  const userData = [
     { name: 'María', lastName: 'Pérez', email: 'admin@walkingalive.local', role: 'administrador' },
     { name: 'Carlos', lastName: 'Martínez', email: 'carlos@walkingalive.local', role: 'guia' },
     { name: 'Luna', lastName: 'García', email: 'luna@walkingalive.local', role: 'guia' },
     { name: 'Oriol', lastName: 'Soler', email: 'oriol@walkingalive.local', role: 'guia' },
     { name: 'Clara', lastName: 'López', email: 'clara@walkingalive.local', role: 'cliente' },
     { name: 'Pablo', lastName: 'Ruiz', email: 'pablo@walkingalive.local', role: 'cliente' }
-  ].map(({ role, ...data }) => new User({
+  ];
+  const users = await Promise.all(userData.map(async ({ role, ...data }) => new User({
     ...data,
     roleId: roleBySlug[role]._id,
     slug: generateSlug(`${data.name} ${data.lastName}`),
-    passwordHash: 'HASH_DE_EJEMPLO_NO_VALIDO',
+    passwordHash: await hashPassword(seedPassword),
     phone: null,
     url_image: ['https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80']
-  }));
+  })));
   const userByEmail = Object.fromEntries(users.map((user) => [user.email, user]));
 
   const categories = [
@@ -244,7 +247,7 @@ const buildSeedData = () => {
 
 const seed = async () => {
   try {
-    const collections = buildSeedData();
+    const collections = await buildSeedData();
     // Validar todos los ejemplos y sus referencias antes de borrar ningún documento.
     const idsByModel = new Map(collections.map(({ model, documents }) => [
       model.modelName, new Set(documents.map((document) => String(document._id)))
