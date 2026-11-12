@@ -59,6 +59,8 @@ const idParameter = { name: 'id', in: 'path', required: true, schema: { type: 's
 const responses = (status) => ({
   [status]: { description: status === 204 ? 'Borrado lógico completado, incluso si ya estaba borrado' : 'Operación completada' },
   400: { description: 'Petición inválida' },
+  401: { description: 'Sesión ausente, inválida o caducada' },
+  403: { description: 'El rol actual no permite esta operación' },
   404: { description: 'Documento o relación no encontrados' },
   409: { description: 'Conflicto con un campo único' }
 });
@@ -67,7 +69,11 @@ export const swaggerDocument = {
   info: { title: 'Rutas API', version: '1.0.0', description: 'Gestión de rutas y entidades relacionadas' },
   servers: [{ url: 'http://localhost:3000/api', description: 'Servidor local' }],
   paths: {},
-  components: { schemas: {} }
+  security: [{ bearerAuth: [] }],
+  components: {
+    schemas: {},
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } }
+  }
 };
 
 for (const resource of resources) {
@@ -91,8 +97,16 @@ for (const resource of resources) {
   if (model === Route) {
     for (const field of associations) properties[field].nullable = true;
   }
+  if (model === User) {
+    properties.password = { type: 'string', format: 'password', minLength: 8, maxLength: 128, writeOnly: true, description: 'El servidor calcula el hash Argon2id. No combinar con passwordHash.' };
+    properties.passwordHash.maxLength = 1024;
+    properties.passwordHash.deprecated = true;
+    properties.passwordHash.description = 'Compatibilidad administrativa con hashes precalculados. Solo los hashes Argon2 permiten iniciar sesión; nunca se devuelve.';
+    required.splice(required.indexOf('passwordHash'), 1);
+  }
   const input = { type: 'object', additionalProperties: false, properties, required };
   if (model === Route) input.anyOf = [{ required: ['location'] }, { required: ['locationId'] }];
+  if (model === User) input.oneOf = [{ required: ['password'] }, { required: ['passwordHash'] }];
   swaggerDocument.components.schemas[`${model.modelName}Input`] = input;
   swaggerDocument.components.schemas[`${model.modelName}Update`] = {
     type: 'object', additionalProperties: false, properties, minProperties: 1
@@ -100,7 +114,7 @@ for (const resource of resources) {
   const ref = (suffix) => ({ $ref: `#/components/schemas/${model.modelName}${suffix}` });
   const operation = (summary, status, extra = {}) => ({ tags: [path], summary, responses: responses(status), ...extra });
   const queryProperties = { ...properties, _id: idParameter.schema, slug: { type: 'string' } };
-  const filters = resource.filters || Object.keys(queryProperties).filter((key) => !['passwordHash', 'url_image'].includes(key));
+  const filters = resource.filters || Object.keys(queryProperties).filter((key) => !['password', 'passwordHash', 'url_image'].includes(key));
   swaggerDocument.paths[`/${path}`] = {
     get: operation('Listar y filtrar', 200, {
       parameters: [...filters.map((name) => {
@@ -141,6 +155,37 @@ for (const resource of resources) {
     };
   }
 }
+
+const userProperties = Object.fromEntries(Object.entries(swaggerDocument.components.schemas.UserInput.properties)
+  .filter(([key]) => !['password', 'passwordHash'].includes(key)));
+swaggerDocument.components.schemas.UserPublic = {
+  type: 'object', properties: { ...userProperties, _id: idParameter.schema, slug: { type: 'string' }, createdAt: { type: 'string', format: 'date-time' } }
+};
+const userResponse = { description: 'Datos propios sin credenciales', content: { 'application/json': { schema: { $ref: '#/components/schemas/UserPublic' } } } };
+swaggerDocument.paths['/auth/login'] = {
+  post: {
+    tags: ['auth'], summary: 'Iniciar sesión', security: [],
+    requestBody: jsonBody({ type: 'object', additionalProperties: false, required: ['email', 'password'], properties: {
+      email: { type: 'string', format: 'email', maxLength: 150 }, password: { type: 'string', format: 'password', minLength: 1, maxLength: 128 }
+    } }),
+    responses: { ...responses(200), 200: { description: 'Sesión iniciada', content: { 'application/json': { schema: {
+      type: 'object', properties: {
+        token: { type: 'string' }, tokenType: { type: 'string', example: 'Bearer' }, expiresIn: { type: 'string', example: '1h' },
+        user: { $ref: '#/components/schemas/UserPublic' }
+      }
+    } } } } }
+  }
+};
+swaggerDocument.paths['/profile/me'] = {
+  get: { tags: ['profile'], summary: 'Consultar el perfil de la sesión actual', responses: { ...responses(200), 200: userResponse } },
+  patch: {
+    tags: ['profile'], summary: 'Actualizar datos personales propios sin cambiar permisos',
+    requestBody: jsonBody({ type: 'object', additionalProperties: false, minProperties: 1, properties:
+      Object.fromEntries(['name', 'lastName', 'email', 'phone', 'url_image'].map((key) => [key, userProperties[key]]))
+    }),
+    responses: { ...responses(200), 200: userResponse }
+  }
+};
 
 export const setupSwagger = (app) => {
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
