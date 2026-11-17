@@ -1,14 +1,18 @@
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/$/, '');
+import { bearerTokenInterceptor } from '../interceptors/bearerTokenInterceptor.js';
 
-async function request(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    },
-    ...options
-  });
+const API_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:3000/api').replace(/\/$/, '');
 
+export async function request(path, options = {}) {
+  const intercepted = bearerTokenInterceptor.request(options);
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, intercepted.options);
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
+    throw new Error('No se pudo conectar con el servidor. Comprueba la conexión e inténtalo de nuevo.', { cause: error });
+  }
+
+  bearerTokenInterceptor.response(response, intercepted.token);
   if (!response.ok) {
     const responseBody = await response.text();
     let message = `Error ${response.status}`;
@@ -20,7 +24,9 @@ async function request(path, options = {}) {
         message = responseBody;
       }
     }
-    throw new Error(message, { cause: response.status });
+    const error = new Error(message, { cause: response.status });
+    error.status = response.status;
+    throw error;
   }
 
   if (response.status === 204) return null;

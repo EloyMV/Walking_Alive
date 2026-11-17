@@ -1,4 +1,6 @@
 export { default as useRoute } from './useRoute';
+export { default as useAuth } from './useAuth';
+export { default as useProfile } from './useProfile';
 export { default as useRoutes } from './useRoutes';
 export { default as useRouteSubmission } from './useRouteSubmission';
 export { default as useCategories } from './useCategories';

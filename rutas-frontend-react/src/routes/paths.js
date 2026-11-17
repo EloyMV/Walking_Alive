@@ -1,5 +1,7 @@
 export const ROUTES = {
   home: '/',
+  login: '/login',
+  profile: '/profile',
   routes: '/routes',
   routeNew: '/routes/new',
   routeEdit: (id = ':id') => `/routes/${id}/edit`,

@@ -1,27 +1,23 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { ROUTES } from '../routes/paths';
 import { entityConfigs } from '../features/entities/entityConfigs';
+import useAuth from '../hooks/useAuth';
+import Brand from './Brand';
+import ErrorState from './ErrorState';
+import ProfileAvatar from './ProfileAvatar';
 
 export default function Layout() {
+  const { profile, logout, loggingOut, logoutError } = useAuth();
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="container nav-wrap">
-          <NavLink to={ROUTES.routes} className="brand" aria-label="WalkingAlive, inicio">
-            <span className="brand-icon" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none">
-                <path d="M3 23 12 8l6 10 4-7 7 12" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="m9 13 3 2 3-2M14 27c7-1 10-4 3-6-4-2-2-4 1-5" stroke="#e7a663" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-            <span className="brand-wordmark">
-              <span className="brand-name">Walking<em>Alive</em></span>
-              <span className="brand-tagline">Más caminos. Más vida.</span>
-            </span>
-          </NavLink>
+          <Brand />
           <nav className="nav-links" aria-label="Navegación principal">
             <NavLink to={ROUTES.routes} end>Explorar rutas</NavLink>
             <NavLink to={ROUTES.routeNew} className="button button-small">+ Nueva ruta</NavLink>
+            <NavLink to={ROUTES.profile} className="profile-link"><ProfileAvatar profile={profile} /><span className="profile-link-label">Mi perfil · {profile.username || profile.name}</span></NavLink>
+            <button type="button" className="button button-ghost button-small" onClick={logout} disabled={loggingOut}>{loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
           </nav>
         </div>
       </header>
@@ -32,6 +28,7 @@ export default function Layout() {
         </div>
       </nav>
       <main className="container main-content">
+        {logoutError && <ErrorState message={logoutError} />}
         <Outlet />
       </main>
       <footer className="site-footer">
