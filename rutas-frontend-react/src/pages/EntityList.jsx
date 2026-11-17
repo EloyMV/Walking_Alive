@@ -4,10 +4,13 @@ import DataTable from '../components/DataTable';
 import ErrorState from '../components/ErrorState';
 import Skeleton from '../components/Skeleton';
 import RelationBadge from '../components/RelationBadge';
+import useAuth from '../hooks/useAuth';
+import { ROUTES } from '../routes/paths';
 import { entityResources, entityTitle, displayValue } from '../features/entities/entityResources';
 import { confirmAction } from '../utils/sweetAlert';
 
 export default function EntityList({ config }) {
+  const { profile, refreshProfile } = useAuth();
   const useCollection = entityResources[config.key].useCollection;
   const collection = useCollection({ includeDeleted: true });
   const { items, loading, error, reload } = collection;
@@ -22,7 +25,10 @@ export default function EntityList({ config }) {
     locks.current.add(item._id);
     setPending((current) => ({ ...current, [item._id]: true }));
     setActionError('');
-    try { await action(); } catch (error) { setActionError(error.message || 'No se pudo actualizar el registro.'); }
+    try {
+      await action();
+      if (config.key === 'users' && item._id === profile?._id) refreshProfile();
+    } catch (error) { setActionError(error.message || 'No se pudo actualizar el registro.'); }
     finally {
       locks.current.delete(item._id);
       setPending((current) => { const next = { ...current }; delete next[item._id]; return next; });
@@ -40,6 +46,7 @@ export default function EntityList({ config }) {
     { key: 'title', label: config.singular.charAt(0).toUpperCase() + config.singular.slice(1), render: (item) => <>
       {config.imageGallery && Array.isArray(item.url_image) && item.url_image[0] && <img className="entity-list-thumbnail" src={item.url_image[0]} alt={`Imagen de ${entityTitle(config, item)}`} loading="lazy" />}
       <strong>{entityTitle(config, item)}</strong>
+      {config.key === 'users' && item._id === profile?._id && <Link className="admin-list-summary" to={ROUTES.profile}>Tu cuenta · Ver mi perfil</Link>}
       {item.description && <p className="route-description admin-list-description" title={item.description}>{item.description}</p>}
       {summaryFields.filter(({ name }) => item[name]).map((field) => <span className="admin-list-summary" key={field.name}><span>{field.label}: </span>{displayValue(item[field.name])}</span>)}
     </> },

@@ -89,11 +89,13 @@ export const entityConfigs = [
       { name: 'roleId', label: 'Rol', type: 'relation', relation: 'roles', required: true },
       { name: 'name', label: 'Nombre', type: 'text', required: true, maxLength: 150 },
       { name: 'lastName', label: 'Apellidos', type: 'text', required: true, maxLength: 150 },
-      { name: 'email', label: 'Correo electrónico', type: 'text', required: true, maxLength: 150, lowercase: true },
-      { name: 'passwordHash', label: 'Hash de contraseña', type: 'password', required: true, editOptional: true, help: 'El backend recibe un hash, no una contraseña en texto. Al editar, déjalo vacío para conservarlo.' },
+      { name: 'username', label: 'Nombre de usuario', type: 'text', maxLength: 50, editOptional: true, lowercase: true, pattern: '^[a-z0-9_.-]{3,50}$', help: 'Opcional. Permite iniciar sesión también con este nombre. Vacío al editar conserva el actual.' },
+      { name: 'email', label: 'Correo electrónico', type: 'email', required: true, maxLength: 150, lowercase: true },
+      { name: 'password', label: 'Contraseña', type: 'password', required: true, editOptional: true, minLength: 8, maxLength: 128, help: 'Mínimo 8 caracteres. Al editar, déjala vacía para conservar la actual.' },
       phoneField
     ],
-    listFields: ['roleId', 'email', 'phone']
+    listFields: ['roleId', 'email', 'phone'],
+    listSummary: ['username']
   },
   {
     key: 'roles', singular: 'rol', plural: 'Roles', titleField: 'name',

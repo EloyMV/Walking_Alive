@@ -5,8 +5,10 @@ import EntityForm from '../features/entities/EntityForm';
 import { entityResources } from '../features/entities/entityResources';
 import ErrorState from '../components/ErrorState';
 import Skeleton from '../components/Skeleton';
+import useAuth from '../hooks/useAuth';
 
 export default function EntityEditor({ config, editing = false }) {
+  const { profile, refreshProfile } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const resource = entityResources[config.key];
@@ -35,6 +37,7 @@ export default function EntityEditor({ config, editing = false }) {
     try {
       if (editing) await collection.updateItem(id, data);
       else await collection.createItem(data);
+      if (config.key === 'users' && id === profile._id) refreshProfile();
       navigate(`/${config.key}`);
     } catch (error) {
       setSubmitError(error.message || 'No se pudo guardar el registro.');

@@ -32,7 +32,7 @@ export default function EntityForm({ config, initialValues = {}, editing = false
     if (field.type === 'textarea') return <textarea {...register(field.name)} {...attributes} rows={4} />;
     if (field.type === 'checkbox') return <input {...register(field.name)} type="checkbox" aria-invalid={Boolean(errors[field.name])} />;
     if (field.type === 'select') return <select {...register(field.name)} {...attributes}>{field.options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select>;
-    return <input {...register(field.name)} {...attributes} type={field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'} min={field.min} max={field.max} step={field.step ?? 'any'} autoComplete={field.type === 'password' ? 'new-password' : undefined} />;
+    return <input {...register(field.name)} {...attributes} type={['password', 'number', 'email'].includes(field.type) ? field.type : 'text'} min={field.min} max={field.max} step={field.step ?? 'any'} autoComplete={field.type === 'password' ? 'new-password' : undefined} />;
   }
 
   function renderLabel(field) {

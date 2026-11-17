@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isHttpImageUrl, normalizeImageUrls } from '../../utils/imageUrls';
+import { isHttpImageUrl, normalizeImageUrls } from '../../utils/imageUrls.js';
 
 const mongoId = /^[a-fA-F0-9]{24}$/;
 const isBlank = (value) => value === '' || value === null || value === undefined;
@@ -40,8 +40,9 @@ function fieldSchema(field, editing) {
 
   let text = z.string({ error: `${field.label} es obligatorio.` });
   if (field.type !== 'password') text = text.trim();
-  if (required) text = text.min(field.minLength ?? 1, field.minLength ? `Mínimo ${field.minLength} caracteres.` : `${field.label} es obligatorio.`);
+  if (required || field.minLength) text = text.min(field.minLength ?? 1, field.minLength ? `Mínimo ${field.minLength} caracteres.` : `${field.label} es obligatorio.`);
   if (field.maxLength !== undefined) text = text.max(field.maxLength, `Máximo ${field.maxLength} caracteres.`);
+  if (field.type === 'email') text = text.email('Introduce un correo electrónico válido.');
   if (field.lowercase) text = text.toLowerCase();
   if (field.uppercase) text = text.toUpperCase();
   if (field.pattern) text = text.regex(new RegExp(field.pattern), `Introduce un valor válido para ${field.label.toLowerCase()}.`);
@@ -50,7 +51,10 @@ function fieldSchema(field, editing) {
     text = text.refine((value) => values.includes(value), 'Selecciona una opción válida.');
   }
   if (!required && field.nullable) return z.preprocess((value) => isBlank(value) || (typeof value === 'string' && !value.trim()) ? null : value, text.nullable().optional());
-  if (!required && field.editOptional) return z.preprocess((value) => value === '' ? undefined : value, text.optional());
+  if (!required && field.editOptional) return z.preprocess(
+    (value) => value === '' || (field.type !== 'password' && typeof value === 'string' && !value.trim()) ? undefined : value,
+    text.optional()
+  );
   return required ? text : text.optional();
 }
 
