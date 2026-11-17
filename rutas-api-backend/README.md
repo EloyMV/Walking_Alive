@@ -27,7 +27,7 @@ Configura `JWT_SECRET` en `.env` con al menos 32 bytes aleatorios antes de inici
   ```bash
   npm run seed
   ```
-  Requiere `SEED_PASSWORD` en `.env` (entre 8 y 128 caracteres). Esa contraseña se guarda con Argon2id para los seis usuarios de ejemplo, incluido `admin@walkingalive.local`. El seed sustituye los datos; `npm run seed -- --dry-run` valida sin conectar ni modificar MongoDB.
+  Requiere `SEED_PASSWORD` en `.env` (entre 8 y 128 caracteres). Esa contraseña común se guarda con Argon2id y una sal distinta para los seis usuarios de ejemplo, incluido `admin@walkingalive.local`. Si existe `eloymv`, conserva su cuenta y contraseña y le asigna el rol Administrador. El seed sustituye los demás datos; `npm run seed -- --dry-run` valida los ejemplos sin conectar ni modificar MongoDB. La validación del usuario conservado se realiza al ejecutar el seed real, antes de borrar datos.
 
 - **Iniciar en modo desarrollo:**
   ```bash
@@ -51,16 +51,23 @@ Con el servidor en marcha, la interfaz de **Swagger UI** está disponible en:
 | Método | Ruta | Acceso |
 | --- | --- | --- |
 | POST | `/api/auth/login` | Público; cuerpo `{ "email": "admin@walkingalive.local", "password": "tu contraseña" }` |
+| POST | `/api/auth/logout` | Usuario autenticado; revoca el Bearer token actual y devuelve 204 sin cuerpo |
 | GET | `/api/profile/me` | Usuario autenticado; consulta su propio perfil |
-| PATCH | `/api/profile/me` | Usuario autenticado; actualiza solo `name`, `lastName`, `email`, `phone` y `url_image` |
+| PATCH | `/api/profile/me` | Usuario autenticado; actualiza solo `name`, `lastName`, `username`, `email`, `phone` y `url_image` |
 
 El login devuelve `{ token, tokenType: "Bearer", expiresIn: "1h", user }`. Envía el token en `Authorization: Bearer <token>` en las llamadas privadas. En Swagger, usa el botón **Authorize**. El JWT contiene `userId`, `role`, caducidad, emisor y audiencia; solo se acepta la firma HS256 configurada.
 
-Todas las operaciones existentes de la API requieren sesión. La gestión de usuarios y roles, y las escrituras de los demás recursos, requieren el rol `Administrador` (claim `administrador`). Los demás roles habilitados pueden consultar el catálogo y gestionar su perfil. El usuario y su rol se comprueban en MongoDB en cada petición: una cuenta o rol eliminado, desactivado o con `status` distinto de `enabled` pierde el acceso. Un cambio de rol aplica inmediatamente, aunque el token se hubiera emitido antes.
+El login acepta alternativamente `{ "username": "mi_usuario", "password": "tu contraseña" }`. `username` es opcional y único, se normaliza a minúsculas y admite de 3 a 50 letras sin acentos, números, puntos, guiones o guiones bajos. Los usuarios existentes sin ese campo siguen accediendo por email. Debe enviarse exactamente uno de `email` o `username`.
+
+El logout persiste en la colección MongoDB `revoke_token`: almacena `tokenHash` (SHA-256, único), `userId`, `revokedAt` y `expiresAt`, sin guardar el JWT en texto plano. `authenticate` consulta esta colección en cada petición y rechaza con 401 los tokens revocados. El índice TTL elimina los registros caducados automáticamente; el JWT también se valida por fecha, sin depender del momento en que MongoDB haga la limpieza. Cada token nuevo incluye un `jti` aleatorio para mantener independientes las sesiones del mismo usuario. Los tokens anteriores sin `jti` siguen siendo compatibles y se pueden revocar por su hash.
+
+`POST /api/auth/logout` no necesita cuerpo: solo utiliza el JWT del encabezado Authorization. Si no se puede guardar la revocación, devuelve 500 y el frontend conserva la sesión para reintentar. Un token ya revocado devuelve 401 y se elimina de la sesión local. La caducidad automática sigue cerrando la sesión local porque el JWT ya no es válido.
+
+Todas las operaciones de los siete recursos administrativos, incluidas las consultas GET/HEAD, requieren sesión y rol `Administrador` (claim `administrador`). Los demás roles habilitados pueden consultar y actualizar su propio perfil y cerrar sesión. El login es público porque permite obtener el primer JWT. El usuario y su rol se comprueban en MongoDB en cada petición: una cuenta o rol eliminado, desactivado o con `status` distinto de `enabled` pierde el acceso. Un cambio de rol aplica inmediatamente, aunque el token se hubiera emitido antes.
 
 Las credenciales incorrectas devuelven un error genérico 401. Un token ausente, inválido o caducado devuelve 401; un rol sin permisos devuelve 403; los datos inválidos, 400; un email duplicado, 409. El perfil toma el ID de la sesión y rechaza campos como `roleId`, `passwordHash`, `status`, `isActive` o IDs enviados por el cliente. Se reutiliza `User`, sin crear otra colección de perfiles.
 
-`userRoutes` aplica `router.use(authenticate, authorize('administrador'))`, así que mantiene su protección al montarlo desde cualquier aplicación Express. `profileRepository` comparte la colección de usuarios y permite escribir únicamente los datos personales y el slug generado por el servicio. `profileService` reutiliza las reglas de usuario para validar referencias, generar slugs y gestionar conflictos de email.
+Cada router de recursos (`userRoutes`, `roleRoutes`, `routeRoutes`, `categoryRoutes`, `locationRoutes`, `guideRoutes` y `variantRoutes`) aplica `router.use(authenticate, authorize('administrador'))`, así que mantiene su protección al montarlo desde cualquier aplicación Express. `app.js` solo los monta, sin duplicar los middlewares. `profileRoutes` exige `authenticate`; `authRoutes` lo aplica únicamente al logout y no restringe el rol. `profileRepository` comparte la colección de usuarios y permite escribir únicamente los datos personales y el slug generado por el servicio. `profileService` reutiliza las reglas de usuario para validar referencias, generar slugs y gestionar conflictos de email.
 
 Después de `authenticate`, cualquier controlador o middleware de esa petición puede usar `req.user.userId`, `req.user.role` y `req.profile`. Este último contiene el perfil actual de MongoDB con su rol asociado y sin contraseñas. Por ejemplo:
 
@@ -74,7 +81,7 @@ router.get('/mi-recurso', authenticate, (req, res) => {
 
 Al crear o editar usuarios como administrador, envía `password` para que el servicio calcule Argon2id. Por compatibilidad se sigue admitiendo `passwordHash` precalculado, pero no pueden enviarse ambos. Los hashes de ejemplo antiguos y otros valores que no sean hashes Argon2 válidos no permiten iniciar sesión: debe asignarse una contraseña desde el servicio o usarse el seed con `SEED_PASSWORD`. No hay comparación con contraseñas en texto plano ni registro público. Las contraseñas y sus hashes se excluyen de las respuestas, también en las relaciones y al serializar documentos.
 
-El frontend debe enviar el token Bearer para consumir ahora estas rutas; este cambio implementa únicamente el backend.
+El frontend envía el token Bearer para consumir estas rutas desde su cliente API centralizado y ofrece inicio de sesión, cierre de sesión y edición de perfil.
 
 ### Recursos existentes
 

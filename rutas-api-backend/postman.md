@@ -2,9 +2,11 @@
 
 Puedes importar las siguientes peticiones en Postman o probar con `curl`.
 
-Inicia sesión con `POST http://localhost:3000/api/auth/login` y un JSON `{ "email": "admin@walkingalive.local", "password": "<SEED_PASSWORD>" }`. Copia el `token` de la respuesta a **Authorization → Bearer Token** para todas las peticiones siguientes. Usuarios y roles, y las escrituras del catálogo, requieren administrador.
+Inicia sesión con `POST http://localhost:3000/api/auth/login` y un JSON `{ "email": "admin@walkingalive.local", "password": "<SEED_PASSWORD>" }`. Copia el `token` de la respuesta a **Authorization → Bearer Token** para todas las peticiones siguientes. Todas las consultas y escrituras de usuarios, roles y catálogo requieren administrador. Perfil y logout solo requieren autenticación; el login es público.
 
 Para el perfil propio, usa `GET /api/profile/me` y `PATCH /api/profile/me` con campos personales como `{ "name": "María", "phone": "123456789" }`. No envíes IDs, roles ni campos de permisos.
+
+Para cerrar sesión, envía `POST /api/auth/logout` con el Bearer token y sin cuerpo. Devuelve 204 y guarda la revocación en `revoke_token`; las siguientes peticiones con ese token devuelven 401.
 
 ### 1. Obtener todas las rutas
 - **Método**: `GET`
