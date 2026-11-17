@@ -12,7 +12,7 @@ import { hashPassword, passwordSchema } from './src/utils/password.js';
 
 dotenv.config();
 
-const buildSeedData = async () => {
+const buildSeedData = async (preservedAdmin) => {
   const seedPassword = passwordSchema.parse(process.env.SEED_PASSWORD);
   const roles = [
     { name: 'Administrador', description: 'Gestiona usuarios, rutas y contenidos' },
@@ -37,6 +37,10 @@ const buildSeedData = async () => {
     phone: null,
     url_image: ['https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=800&q=80']
   })));
+  if (preservedAdmin) {
+    // Mantener la cuenta personal y su contraseña al regenerar los ejemplos.
+    users.push(new User({ ...preservedAdmin, roleId: roleBySlug.administrador._id }));
+  }
   const userByEmail = Object.fromEntries(users.map((user) => [user.email, user]));
 
   const categories = [
@@ -247,7 +251,15 @@ const buildSeedData = async () => {
 
 const seed = async () => {
   try {
-    const collections = await buildSeedData();
+    const dryRun = process.argv.includes('--dry-run');
+    passwordSchema.parse(process.env.SEED_PASSWORD);
+    let preservedAdmin;
+    if (!dryRun) {
+      await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/rutas_db');
+      // lean conserva el hash privado para reinsertarlo sin modificarlo.
+      preservedAdmin = await User.findOne({ username: 'eloymv' }).select('+passwordHash').lean();
+    }
+    const collections = await buildSeedData(preservedAdmin);
     // Validar todos los ejemplos y sus referencias antes de borrar ningún documento.
     const idsByModel = new Map(collections.map(({ model, documents }) => [
       model.modelName, new Set(documents.map((document) => String(document._id)))
@@ -264,7 +276,11 @@ const seed = async () => {
       }
       for (const [fields, options] of model.schema.indexes()) {
         if (!options.unique) continue;
-        const values = documents.map((document) => JSON.stringify(Object.keys(fields).map((field) => document.get(field))));
+        const indexedFields = Object.keys(fields);
+        const indexedDocuments = options.sparse
+          ? documents.filter((document) => indexedFields.some((field) => document.get(field) !== undefined))
+          : documents;
+        const values = indexedDocuments.map((document) => JSON.stringify(indexedFields.map((field) => document.get(field))));
         if (new Set(values).size !== values.length) {
           throw new Error(`Valores duplicados en ${model.modelName}: ${Object.keys(fields).join(', ')}`);
         }
@@ -272,13 +288,12 @@ const seed = async () => {
     }
 
     const summary = Object.fromEntries(collections.map(({ model, documents }) => [model.collection.name, documents.length]));
-    if (process.argv.includes('--dry-run')) {
+    if (dryRun) {
       console.log('Validación correcta. No se ha conectado ni modificado MongoDB.');
       console.log(JSON.stringify(summary, null, 2));
       return;
     }
 
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/rutas_db');
     console.log(`Sustituyendo datos en la base: ${mongoose.connection.name}`);
     // Borrar primero los documentos que dependen de otras colecciones.
     for (const { model } of [...collections].reverse()) {
