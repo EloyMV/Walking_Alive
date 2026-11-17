@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { userRepository } from '../repositories/userRepository.js';
+import { revokeTokenRepository } from '../repositories/revokeTokenRepository.js';
 import { AppError } from '../utils/app-error.js';
 import { hashPassword, isArgon2Hash, verifyPassword } from '../utils/password.js';
 import { signAccessToken, getJwtConfig } from '../utils/jwt.js';
@@ -9,9 +10,16 @@ import { loginBody } from '../validators/userSchemas.js';
 let dummyHash;
 
 class AuthService {
+  logout(authenticatedToken) {
+    // Este contexto procede exclusivamente de authenticate, nunca del cuerpo HTTP.
+    return revokeTokenRepository.revoke(authenticatedToken);
+  }
+
   async login(credentials) {
-    const { email, password } = loginBody.parse(credentials);
-    const user = await userRepository.findByEmailWithPassword(email);
+    const { email, username, password } = loginBody.parse(credentials);
+    const user = email
+      ? await userRepository.findByEmailWithPassword(email)
+      : await userRepository.findByUsernameWithPassword(username);
     // También se verifica un hash cuando la cuenta no existe.
     dummyHash ??= hashPassword(randomBytes(32).toString('hex'));
     const valid = await verifyPassword(password,

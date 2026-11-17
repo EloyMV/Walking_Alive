@@ -112,7 +112,10 @@ for (const resource of resources) {
     type: 'object', additionalProperties: false, properties, minProperties: 1
   };
   const ref = (suffix) => ({ $ref: `#/components/schemas/${model.modelName}${suffix}` });
-  const operation = (summary, status, extra = {}) => ({ tags: [path], summary, responses: responses(status), ...extra });
+  const operation = (summary, status, extra = {}) => ({
+    tags: [path], summary, description: 'Requiere un usuario autenticado con rol Administrador.',
+    responses: responses(status), ...extra
+  });
   const queryProperties = { ...properties, _id: idParameter.schema, slug: { type: 'string' } };
   const filters = resource.filters || Object.keys(queryProperties).filter((key) => !['password', 'passwordHash', 'url_image'].includes(key));
   swaggerDocument.paths[`/${path}`] = {
@@ -165,8 +168,8 @@ const userResponse = { description: 'Datos propios sin credenciales', content: {
 swaggerDocument.paths['/auth/login'] = {
   post: {
     tags: ['auth'], summary: 'Iniciar sesión', security: [],
-    requestBody: jsonBody({ type: 'object', additionalProperties: false, required: ['email', 'password'], properties: {
-      email: { type: 'string', format: 'email', maxLength: 150 }, password: { type: 'string', format: 'password', minLength: 1, maxLength: 128 }
+    requestBody: jsonBody({ type: 'object', additionalProperties: false, required: ['password'], oneOf: [{ required: ['email'] }, { required: ['username'] }], properties: {
+      email: { type: 'string', format: 'email', maxLength: 150 }, username: { type: 'string', minLength: 3, maxLength: 50, pattern: '^[a-z0-9_.-]+$' }, password: { type: 'string', format: 'password', minLength: 1, maxLength: 128 }
     } }),
     responses: { ...responses(200), 200: { description: 'Sesión iniciada', content: { 'application/json': { schema: {
       type: 'object', properties: {
@@ -176,12 +179,20 @@ swaggerDocument.paths['/auth/login'] = {
     } } } } }
   }
 };
+swaggerDocument.paths['/auth/logout'] = {
+  post: {
+    tags: ['auth'], summary: 'Cerrar sesión revocando el JWT actual',
+    description: 'Disponible para cualquier rol autenticado. Registra el hash del Bearer token en revoke_token hasta su caducidad. No requiere cuerpo. No cierra otras sesiones del usuario.',
+    responses: { 204: { description: 'JWT revocado y sesión cerrada' }, 401: { description: 'Token ausente, inválido, caducado o revocado' }, 500: { description: 'No se pudo guardar la revocación' } }
+  }
+};
 swaggerDocument.paths['/profile/me'] = {
-  get: { tags: ['profile'], summary: 'Consultar el perfil de la sesión actual', responses: { ...responses(200), 200: userResponse } },
+  get: { tags: ['profile'], summary: 'Consultar el perfil de la sesión actual', description: 'Disponible para cualquier rol autenticado. El usuario se obtiene del JWT.', responses: { ...responses(200), 200: userResponse } },
   patch: {
     tags: ['profile'], summary: 'Actualizar datos personales propios sin cambiar permisos',
+    description: 'Disponible para cualquier rol autenticado. Solo permite actualizar el perfil del usuario del JWT.',
     requestBody: jsonBody({ type: 'object', additionalProperties: false, minProperties: 1, properties:
-      Object.fromEntries(['name', 'lastName', 'email', 'phone', 'url_image'].map((key) => [key, userProperties[key]]))
+      Object.fromEntries(['name', 'lastName', 'username', 'email', 'phone', 'url_image'].map((key) => [key, userProperties[key]]))
     }),
     responses: { ...responses(200), 200: userResponse }
   }

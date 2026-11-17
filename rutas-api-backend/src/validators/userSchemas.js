@@ -3,6 +3,7 @@ import { passwordSchema } from '../utils/password.js';
 import { urlImageSchema } from '../utils/urlImage.js';
 
 export const userBody = z.object({
+  username: z.string().trim().min(3).max(50).toLowerCase().regex(/^[a-z0-9_.-]+$/).optional(),
   roleId: z.string().regex(/^[a-fA-F0-9]{24}$/, 'Formato de ID inválido'),
   name: z.string().trim().min(1).max(150),
   lastName: z.string().trim().min(1).max(150),
@@ -17,12 +18,15 @@ export const userBody = z.object({
 }).strict();
 
 export const loginBody = z.object({
-  email: userBody.shape.email,
+  email: userBody.shape.email.optional(),
+  username: userBody.shape.username,
   password: z.string().min(1).max(128)
-}).strict();
+}).strict().refine((data) => Boolean(data.email) !== Boolean(data.username), {
+  message: 'Introduce el correo electrónico o el nombre de usuario'
+});
 
 export const profileBody = userBody.pick({
-  name: true, lastName: true, email: true, phone: true, url_image: true
+  name: true, lastName: true, username: true, email: true, phone: true, url_image: true
 }).partial().refine((data) => Object.keys(data).length > 0, {
   message: 'Debe proporcionar al menos un campo para actualizar'
 });

@@ -8,5 +8,14 @@ export const authController = {
     } catch (error) {
       return next(error);
     }
+  },
+  async logout(req, res, next) {
+    try {
+      res.set('Cache-Control', 'no-store');
+      await authService.logout(req.auth);
+      return res.status(204).send();
+    } catch (error) {
+      return next(error);
+    }
   }
 };

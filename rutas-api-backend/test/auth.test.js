@@ -17,6 +17,18 @@ import { authorize } from '../src/middlewares/authorize.js';
 import { authenticate } from '../src/middlewares/authenticate.js';
 import { errorHandler } from '../src/middlewares/errorHandler.js';
 import userRoutes from '../src/routes/userRoutes.js';
+import roleRoutes from '../src/routes/roleRoutes.js';
+import routeRoutes from '../src/routes/routeRoutes.js';
+import categoryRoutes from '../src/routes/categoryRoutes.js';
+import locationRoutes from '../src/routes/locationRoutes.js';
+import guideRoutes from '../src/routes/guideRoutes.js';
+import variantRoutes from '../src/routes/variantRoutes.js';
+
+const adminRouters = [
+  ['users', userRoutes], ['roles', roleRoutes], ['routes', routeRoutes],
+  ['categories', categoryRoutes], ['locations', locationRoutes],
+  ['guides', guideRoutes], ['variants', variantRoutes]
+];
 
 process.env.JWT_SECRET = randomBytes(48).toString('hex');
 process.env.JWT_EXPIRES_IN = '1h';
@@ -85,7 +97,7 @@ test('Autenticación, perfil y permisos con HTTP y MongoDB', async (t) => {
     const adminRole = await Role.create({ name: 'Administrador', slug: 'administrador' });
     const clientRole = await Role.create({ name: 'Cliente', slug: 'cliente' });
     const create = (name, roleId) => userService.createUser({
-      name, lastName: 'Pruebas', email: `${name}@auth.test`, password: 'Password123!', roleId
+      name, lastName: 'Pruebas', username: `${name}-auth`, email: `${name}@auth.test`, password: 'Password123!', roleId
     });
     const admin = await create('admin', adminRole._id);
     const client = await create('cliente', clientRole._id);
@@ -111,18 +123,47 @@ test('Autenticación, perfil y permisos con HTTP y MongoDB', async (t) => {
     const adminToken = adminSession.token;
     const clientToken = clientSession.token;
 
-    await t.test('userRoutes se protege al montarlo solo y authenticate comparte el perfil en req', async () => {
+    await t.test('Login por username, compatibilidad sin username y unicidad del nombre de usuario', async () => {
+      const byUsername = await request('POST', '/auth/login', 200, { username: ' CLIENTE-AUTH ', password: 'Password123!' });
+      assert.equal(byUsername.user._id, String(client._id));
+      await request('POST', '/auth/login', 400, { username: 'cliente-auth', email: 'cliente@auth.test', password: 'Password123!' });
+      await request('POST', '/auth/login', 401, { username: 'no-existe', password: 'Password123!' });
+      const legacy = await userService.createUser({ name: 'Sin username', lastName: 'Prueba', email: 'legacy@auth.test', password: 'Password123!', roleId: clientRole._id });
+      assert.equal((await login('legacy@auth.test')).user._id, String(legacy._id));
+      await request('POST', '/users', 409, { name: 'Duplicado', lastName: 'Prueba', email: 'duplicate@auth.test', username: 'cliente-auth', password: 'Password123!', roleId: String(clientRole._id) }, adminToken);
+      await request('PATCH', '/profile/me', 409, { username: 'admin-auth' }, clientToken);
+      await request('PATCH', '/profile/me', 200, { username: 'cliente-renombrado' }, clientToken);
+      assert.equal((await request('POST', '/auth/login', 200, { username: 'cliente-renombrado', password: 'Password123!' })).user._id, String(client._id));
+    });
+
+    await t.test('Cada router protege todas sus operaciones al montarlo solo y authenticate comparte req.profile', async () => {
       const isolated = express();
-      isolated.use('/users', userRoutes);
+      isolated.use(express.json());
+      for (const [path, router] of adminRouters) isolated.use(`/${path}`, router);
       isolated.get('/context', authenticate, (req, res) => res.json({ user: req.user, profile: req.profile }));
       isolated.use(errorHandler);
       const isolatedServer = isolated.listen(0, '127.0.0.1');
       try {
         await new Promise((resolve, reject) => { isolatedServer.once('listening', resolve); isolatedServer.once('error', reject); });
         const url = `http://127.0.0.1:${isolatedServer.address().port}`;
-        assert.equal((await fetch(`${url}/users`)).status, 401);
-        for (const [token, expected] of [[clientToken, 403], [adminToken, 200]]) {
-          assert.equal((await fetch(`${url}/users`, { headers: { Authorization: `Bearer ${token}` } })).status, expected);
+        for (const [path] of adminRouters) {
+          const operations = [
+            ['GET', ''], ['HEAD', ''], ['GET', '/slug/ejemplo'], ['GET', `/${other._id}`],
+            ['POST', ''], ['PATCH', `/${other._id}`], ['DELETE', `/${other._id}`],
+            ...['is-active', 'status', 'restore', 'associations'].map((suffix) => ['PATCH', `/${other._id}/${suffix}`])
+          ];
+          for (const [method, suffix] of operations) {
+            for (const [token, expected] of [[null, 401], ['token-falso', 401], [clientToken, 403]]) {
+              const response = await fetch(`${url}/${path}${suffix}`, {
+                method, headers: token ? { Authorization: `Bearer ${token}` } : {}
+              });
+              assert.equal(response.status, expected, `${method} /${path}${suffix}`);
+              await response.arrayBuffer();
+            }
+          }
+          const response = await fetch(`${url}/${path}`, { headers: { Authorization: `Bearer ${adminToken}` } });
+          assert.equal(response.status, 200, `GET /${path} como administrador`);
+          assertNoSecrets(await response.json());
         }
         for (const [token, account, role] of [[clientToken, client, 'cliente'], [adminToken, admin, 'administrador']]) {
           const response = await fetch(`${url}/context`, { headers: { Authorization: `Bearer ${token}` } });
@@ -215,8 +256,8 @@ test('Autenticación, perfil y permisos con HTTP y MongoDB', async (t) => {
       for (const path of ['/users', '/roles', `/users/${other._id}`]) await request('GET', path, 403, undefined, clientToken);
       await request('GET', '/users', 200, undefined, adminToken);
       await request('GET', '/roles', 200, undefined, adminToken);
-      await request('GET', '/routes', 200, undefined, clientToken);
       for (const path of ['/routes', '/categories', '/locations', '/guides', '/variants']) {
+        await request('GET', path, 403, undefined, clientToken);
         await request('POST', path, 403, {}, clientToken);
         await request('PATCH', `${path}/${other._id}`, 403, {}, clientToken);
         await request('DELETE', `${path}/${other._id}`, 403, undefined, clientToken);

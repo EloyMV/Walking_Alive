@@ -2,8 +2,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { roleController } from '../controllers/roleController.js';
 import { validateRequest } from '../middlewares/validateRequest.js';
+import { authenticate } from '../middlewares/authenticate.js';
+import { authorize } from '../middlewares/authorize.js';
 
 const router = Router();
+router.use(authenticate, authorize('administrador'));
 const mongoId = z.string().regex(/^[a-fA-F0-9]{24}$/, 'Formato de ID inválido');
 const idParams = z.object({ id: mongoId });
 const status = z.string().trim().min(1).max(50);

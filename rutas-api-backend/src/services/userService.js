@@ -6,7 +6,7 @@ import { AppError } from '../utils/app-error.js';
 
 export class UserService extends EntityService {
   constructor({ repository = userRepository, fields = [
-    'roleId', 'name', 'lastName', 'email', 'passwordHash', 'phone', 'url_image', 'status', 'isActive'
+    'roleId', 'name', 'lastName', 'username', 'email', 'passwordHash', 'phone', 'url_image', 'status', 'isActive'
   ] } = {}) {
     super({
       repository,

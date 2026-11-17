@@ -4,6 +4,10 @@ import { stripUserSecrets } from '../utils/user.js';
 
 const userSchema = new mongoose.Schema(
   {
+    username: {
+      type: String, trim: true, lowercase: true, minlength: 3, maxlength: 50,
+      match: /^[a-z0-9_.-]+$/, unique: true, sparse: true
+    },
     roleId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Role',

@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { routeController } from '../controllers/routeController.js';
 import { validateRequest } from '../middlewares/validateRequest.js';
+import { authenticate } from '../middlewares/authenticate.js';
+import { authorize } from '../middlewares/authorize.js';
 import { ROUTE_STATUSES } from '../utils/routeStatus.js';
 import { urlImageSchema } from '../utils/urlImage.js';
 
@@ -98,6 +100,7 @@ export const routeIdSchema = z.object({
 });
 
 const router = Router();
+router.use(authenticate, authorize('administrador'));
 
 router.get('/', validateRequest(getRoutesSchema), routeController.getRoutes);
 router.get('/slug/:slug', validateRequest(getRouteBySlugSchema), routeController.getRouteBySlug);

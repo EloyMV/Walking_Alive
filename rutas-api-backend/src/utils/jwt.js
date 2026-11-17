@@ -1,8 +1,11 @@
 import jwt from 'jsonwebtoken';
+import { createHash, randomUUID } from 'node:crypto';
 import { AppError } from './app-error.js';
 
 const issuer = 'walkingalive-api';
 const audience = 'walkingalive';
+
+export const hashAccessToken = (token) => createHash('sha256').update(token).digest('hex');
 
 export const getJwtConfig = () => {
   const secret = process.env.JWT_SECRET;
@@ -19,7 +22,7 @@ export const getJwtConfig = () => {
 export const signAccessToken = ({ userId, role }) => {
   const { secret, expiresIn } = getJwtConfig();
   return jwt.sign({ userId: String(userId), role }, secret, {
-    algorithm: 'HS256', expiresIn, issuer, audience, subject: String(userId)
+    algorithm: 'HS256', expiresIn, issuer, audience, subject: String(userId), jwtid: randomUUID()
   });
 };
 
