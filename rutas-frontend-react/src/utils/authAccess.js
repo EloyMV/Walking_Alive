@@ -6,8 +6,8 @@ export const isAdminProfile = (profile) => Boolean(
   profile.roleId.status === 'enabled' && profile.roleId.name?.trim().toLowerCase() === 'administrador'
 );
 
-export const loginDestination = (from) => {
-  if (typeof from !== 'string' || !/^\/(?![\/\\])/.test(from) || from.includes('\\')) return ROUTES.routes;
-  if (from.split(/[?#]/)[0].replace(/\/+$/, '') === ROUTES.login) return ROUTES.routes;
+export const loginDestination = (from, fallback = ROUTES.routes) => {
+  if (typeof from !== 'string' || !/^\/(?![\/\\])/.test(from) || from.includes('\\')) return fallback;
+  if (from.split(/[?#]/)[0].replace(/\/+$/, '') === ROUTES.login) return fallback;
   return from;
 };

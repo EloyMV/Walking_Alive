@@ -13,7 +13,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const { state } = useLocation();
   const { register, handleSubmit, resetField, formState: { errors, isSubmitting } } = useForm({ defaultValues: { identifier: '', password: '' } });
-  const destination = loginDestination(state?.from);
+  const destination = loginDestination(state?.from, isAdmin ? ROUTES.routes : ROUTES.profile);
 
   async function submit({ identifier, password }) {
     setError('');
@@ -23,14 +23,7 @@ export default function Login() {
 
   if (loading) return <main className="container main-content" role="status">Recuperando tu sesión…</main>;
   if (sessionError) return <main className="container main-content"><ErrorState message={sessionError} onRetry={refreshProfile} />{logoutError && <ErrorState message={logoutError} />}<button className="button button-ghost" onClick={logout} disabled={loggingOut}>{loggingOut ? 'Cerrando sesión…' : 'Iniciar una nueva sesión'}</button></main>;
-  if (profile && isAdmin) return <Navigate to={destination} replace />;
-  if (profile) return <main className="auth-page"><section className="card form-card">
-    <Brand to={ROUTES.login} />
-    <h1>Acceso restringido</h1><p>Solo los administradores con sesión iniciada pueden acceder a WalkingAlive.</p>
-    <p className="muted">Tu cuenta no tiene permisos de administrador. Inicia sesión con otra cuenta.</p>
-    {logoutError && <ErrorState message={logoutError} />}
-    <button className="button" disabled={loggingOut} onClick={logout}>{loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión y cambiar de cuenta'}</button>
-  </section></main>;
+  if (profile) return <Navigate to={destination} replace />;
 
   return <main className="auth-page">
     <div className="auth-shell">
@@ -48,7 +41,7 @@ export default function Login() {
         <span className="auth-story-footer">Más caminos. Más vida.</span>
       </section>
       <section className="auth-form-panel">
-        <p className="eyebrow">ADMINISTRACIÓN DE WALKINGALIVE</p><h2>Inicia sesión</h2><p className="muted">Accede con tu cuenta de administrador.</p>
+        <p className="eyebrow">TU CUENTA EN WALKINGALIVE</p><h2>Inicia sesión</h2><p className="muted">Accede con tu correo o nombre de usuario.</p>
         <form className="auth-form" noValidate onSubmit={handleSubmit(submit)}>
           {error && <ErrorState message={error} />}
           <label htmlFor="login-identifier"><span>Email o nombre de usuario</span><input id="login-identifier" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus disabled={isSubmitting} aria-invalid={Boolean(errors.identifier)} {...register('identifier', { required: 'Introduce tu email o nombre de usuario.', validate: (value) => Boolean(value.trim()) || 'Introduce tu email o nombre de usuario.' })} />{errors.identifier && <small className="field-error">{errors.identifier.message}</small>}</label>

@@ -94,6 +94,8 @@ export function AuthProvider({ children }) {
   }, [token, refreshProfile, clearSession]);
 
   const profile = token && session.token === token ? session.profile : null;
+  //
   const isAdmin = isAdminProfile(profile);
+  //
   return <AuthContext.Provider value={{ profile, isAdmin, loading: Boolean(token && !profile && !error), error, login, logout, loggingOut, logoutError, refreshProfile, updateProfile }}>{children}</AuthContext.Provider>;
 }

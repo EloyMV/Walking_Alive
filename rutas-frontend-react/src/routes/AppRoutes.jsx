@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import Layout from '../components/Layout';
 import Skeleton from '../components/Skeleton';
 import { ROUTES } from './paths';
@@ -17,9 +17,14 @@ const EntityEditor = lazy(() => import('../pages/EntityEditor'));
 const Login = lazy(() => import('../pages/Login'));
 const Profile = lazy(() => import('../pages/Profile'));
 
-function PrivateLayout() {
+function AdminLayout() {
   const { profile } = useAuth();
-  return <RoutesProvider key={profile._id}><Layout /></RoutesProvider>;
+  return <RoutesProvider key={profile._id}><Outlet /></RoutesProvider>;
+}
+
+function DefaultRoute() {
+  const { isAdmin } = useAuth();
+  return <Navigate to={isAdmin ? ROUTES.routes : ROUTES.profile} replace />;
 }
 
 export default function AppRoutes() {
@@ -28,18 +33,20 @@ export default function AppRoutes() {
       <Routes>
         <Route path={ROUTES.login} element={<Login />} />
         <Route element={<AuthGuard />}>
-          <Route element={<AdminGuard />}>
-            <Route element={<PrivateLayout />}>
-              <Route index element={<Navigate to={ROUTES.routes} replace />} />
-              <Route path={ROUTES.routes} element={<RouteList />} />
-              <Route path={ROUTES.profile} element={<Profile />} />
-              {entityConfigs.map((config) => <Route key={config.key} path={`/${config.key}`} element={<EntityList key={config.key} config={config} />} />)}
-              <Route path={ROUTES.routeNew} element={<RouteCreate />} />
-              <Route path={ROUTES.routeEdit()} element={<RouteEdit />} />
-              {entityConfigs.map((config) => <Route key={`${config.key}-new`} path={`/${config.key}/new`} element={<EntityEditor key={`${config.key}-new`} config={config} />} />)}
-              {entityConfigs.map((config) => <Route key={`${config.key}-edit`} path={`/${config.key}/:id/edit`} element={<EntityEditor key={`${config.key}-edit`} config={config} editing />} />)}
-              <Route path="*" element={<Navigate to={ROUTES.routes} replace />} />
+          <Route element={<Layout />}>
+            <Route index element={<DefaultRoute />} />
+            <Route path={ROUTES.profile} element={<Profile />} />
+            <Route element={<AdminGuard />}>
+              <Route element={<AdminLayout />}>
+                <Route path={ROUTES.routes} element={<RouteList />} />
+                <Route path={ROUTES.routeNew} element={<RouteCreate />} />
+                <Route path={ROUTES.routeEdit()} element={<RouteEdit />} />
+                {entityConfigs.map((config) => <Route key={config.key} path={'/' + config.key} element={<EntityList key={config.key} config={config} />} />)}
+                {entityConfigs.map((config) => <Route key={config.key + '-new'} path={'/' + config.key + '/new'} element={<EntityEditor key={config.key + '-new'} config={config} />} />)}
+                {entityConfigs.map((config) => <Route key={config.key + '-edit'} path={'/' + config.key + '/:id/edit'} element={<EntityEditor key={config.key + '-edit'} config={config} editing />} />)}
+              </Route>
             </Route>
+            <Route path="*" element={<DefaultRoute />} />
           </Route>
         </Route>
       </Routes>

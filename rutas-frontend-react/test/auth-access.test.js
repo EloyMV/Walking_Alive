@@ -27,3 +27,10 @@ test('El destino tras el login conserva rutas internas y evita destinos externos
     assert.equal(loginDestination(from), '/routes');
   }
 });
+
+test('El login permite volver al perfil y usa su destino privado sin bucles', () => {
+  assert.equal(loginDestination('/profile?tab=images', '/profile'), '/profile?tab=images');
+  for (const from of [undefined, null, '', {}, 'https://example.test', '//example.test', '/\\example.test', '/login', '/login/', '/login?from=/users', '/login#form']) {
+    assert.equal(loginDestination(from, '/profile'), '/profile');
+  }
+});
