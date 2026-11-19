@@ -33,7 +33,7 @@ export default function Profile() {
       <fieldset className="profile-fields" disabled={saving}>
         <div className="form-grid">
           {[['name', 'Nombre', 'text', 'given-name'], ['lastName', 'Apellidos', 'text', 'family-name'], ['username', 'Nombre de usuario', 'text', 'username'], ['email', 'Correo electrónico', 'email', 'email'], ['phone', 'Teléfono', 'tel', 'tel']].map(([key, label, type, autoComplete]) => <label key={key} htmlFor={`profile-${key}`}><span>{label}</span><input id={`profile-${key}`} type={type} autoComplete={autoComplete} maxLength={key === 'phone' ? 30 : key === 'username' ? 50 : 150} aria-invalid={Boolean(errors[key])} {...register(key)} />{errors[key] && <small className="field-error">{errors[key].message}</small>}</label>)}
-          <Controller name="url_image" control={control} render={({ field }) => <ImageGalleryField value={field.value} onChange={field.onChange} disabled={saving} error={errors.url_image?.message} label="Mis imágenes" />} />
+          <Controller name="url_image" control={control} render={({ field }) => <ImageGalleryField allowCoverSelection value={field.value} onChange={field.onChange} disabled={saving} error={errors.url_image?.message} label="Mis imágenes" />} />
         </div>
       </fieldset>
       {profile.createdAt && <p className="muted profile-created">Miembro desde el {new Date(profile.createdAt).toLocaleDateString('es-ES', { dateStyle: 'long' })}</p>}
