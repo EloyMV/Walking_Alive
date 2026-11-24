@@ -83,6 +83,43 @@ Al crear o editar usuarios como administrador, envía `password` para que el ser
 
 El frontend envía el token Bearer para consumir estas rutas desde su cliente API centralizado y ofrece inicio de sesión, cierre de sesión y edición de perfil.
 
+### Catálogo público (Shop)
+
+La API de lectura `/api/shop` prepara las tres futuras páginas sin modificar los CRUD administrativos:
+
+| Método | Ruta | Uso |
+| --- | --- | --- |
+| GET | `/api/shop/categories` | Categorías para la página principal |
+| GET | `/api/shop/locations?categoryId=<id>` | Ubicaciones disponibles para filtrar esa categoría |
+| GET | `/api/shop/products?categoryId=<id>` | Listado de productos de una categoría |
+| GET | `/api/shop/products/:id` | Detalle del producto con sus variantes |
+| GET | `/api/shop/products/slug/:slug` | El mismo detalle usando el slug |
+
+Un producto es una **ruta existente**, no una colección nueva. Las consultas de Shop son públicas y de solo lectura: no requieren JWT, tampoco permiten crear, editar o restaurar registros. Los endpoints administrativos `/api/routes`, `/api/categories`, etc., siguen exigiendo autenticación y rol Administrador.
+
+El controlador lee la query string desde `req.query`. El servicio recibe y valida esos `queryParams`, convierte distancias y paginación y comprueba rangos. El repositorio construye los filtros y agregaciones de MongoDB con una lista de campos permitidos; no pasa objetos del cliente directamente a MongoDB.
+
+**Visibilidad:** solo se muestran categorías y ubicaciones con `status: published`, activas y no eliminadas. Los productos deben tener categoría publicada, `status: programado`, estar activos y no eliminados, y disponer de al menos una variante `available`, activa, no eliminada y con `capacity > 0`. Una ubicación asociada no publicable oculta el producto; las rutas antiguas con ubicación textual y sin `locationId` siguen visibles, pero no generan una opción de ubicación. Las categorías publicadas sin productos se devuelven igualmente. Los estados antiguos de rutas deben guardarse como `programado` para aparecer en Shop.
+
+**Filtros de productos** (todos combinables y con límites incluidos):
+
+- `categoryId` y `locationId`: ObjectId de categoría y ubicación.
+- `minDistance` y `maxDistance`: distancia en kilómetros.
+- `minPrice` y `maxPrice`: precio decimal de **una misma variante disponible**. Una ruta con variantes de 5 y 50 no coincide con un filtro entre 20 y 30.
+- `currency`: moneda de las variantes, `EUR` por defecto; también se admite en detalle y opciones de ubicación. No se convierten ni mezclan monedas.
+- `page` y `limit`: página desde 1, tamaño 12 por defecto y máximo 100.
+- `sort`: `newest`, `price_asc`, `price_desc`, `distance_asc`, `distance_desc` o `title`. El orden por precio utiliza el precio mínimo disponible.
+
+Ejemplo de listado:
+
+```http
+GET /api/shop/products?categoryId=<id>&locationId=<id>&minDistance=3&maxDistance=15&minPrice=10&maxPrice=40&currency=EUR&page=1&limit=12&sort=price_asc
+```
+
+La respuesta es `{ items: [...], pagination: { page, limit, total, totalPages, hasNextPage, hasPreviousPage } }`. Cada producto contiene `categoryId` y `locationId` con sus datos públicos, imágenes y `minPrice`, `maxPrice`, `currency` y `variantCount`. El rango y el contador resumen todas sus variantes vendibles en esa moneda, aunque un filtro de precio haya seleccionado solo algunas. El listado no incluye el array de variantes; el detalle sí lo devuelve en `variants`, ordenado por precio.
+
+Los importes se comparan en MongoDB como Decimal128 y se devuelven como cadenas decimales para conservar su precisión. La respuesta no expone cuentas, contraseñas, emails, teléfonos de usuarios ni campos de borrado lógico. Un producto oculto o inexistente devuelve 404, y filtros inválidos, desconocidos, repetidos o invertidos devuelven 400.
+
 ### Recursos existentes
 
 Los recursos disponibles son `/api/roles`, `/api/users`, `/api/categories`, `/api/locations`, `/api/guides`, `/api/routes` y `/api/variants`. Las imágenes se guardan como `url_image` directamente en categorías, ubicaciones, guías, rutas y variantes; no existe un recurso independiente de imágenes.
