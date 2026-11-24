@@ -1,4 +1,5 @@
 import swaggerUi from 'swagger-ui-express';
+import { addShopDocumentation } from './shopSwagger.js';
 import { Role } from '../models/Role.js';
 import { User } from '../models/User.js';
 import { Category } from '../models/Category.js';
@@ -197,6 +198,8 @@ swaggerDocument.paths['/profile/me'] = {
     responses: { ...responses(200), 200: userResponse }
   }
 };
+
+addShopDocumentation(swaggerDocument);
 
 export const setupSwagger = (app) => {
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));

@@ -86,4 +86,7 @@ const variantSchema = new mongoose.Schema(
   }
 );
 
+// Buscar las variantes disponibles de cada producto y ordenarlas por precio.
+variantSchema.index({ routeId: 1, currency: 1, status: 1, isActive: 1, deletedAt: 1, price: 1 });
+
 export const Variant = mongoose.model('Variant', variantSchema);

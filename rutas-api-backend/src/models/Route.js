@@ -118,6 +118,9 @@ const routeSchema = new mongoose.Schema(
   }
 );
 
+// Filtrado inicial del catalogo por disponibilidad, categoria, ubicacion y distancia.
+routeSchema.index({ status: 1, isActive: 1, deletedAt: 1, categoryId: 1, locationId: 1, distanceKm: 1 });
+
 // Normalizar solo documentos ya guardados: no convertir entradas nuevas inválidas.
 // La próxima edición de una ruta antigua persiste su estado normalizado.
 routeSchema.post('init', function normalizeExistingStatus(route) {

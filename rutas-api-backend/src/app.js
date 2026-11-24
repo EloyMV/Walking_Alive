@@ -11,6 +11,7 @@ import guideRoutes from './routes/guideRoutes.js';
 import variantRoutes from './routes/variantRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
+import shopRoutes from './routes/shopRoutes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { setupSwagger } from './config/swagger.js';
 import { AppError } from './utils/app-error.js';
@@ -27,6 +28,7 @@ app.use(express.json());
 setupSwagger(app);
 
 // Rutas API
+app.use('/api/shop', shopRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/users', userRoutes);
