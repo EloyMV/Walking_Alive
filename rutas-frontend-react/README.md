@@ -43,13 +43,13 @@ El router carga las páginas de forma diferida. El formulario de rutas se compar
 
 ## Inicio de sesión y perfil
 
-La entrada es `/login`. Puedes acceder con email o nombre de usuario y contraseña. El backend debe tener configurado `JWT_SECRET`; el frontend utiliza únicamente `VITE_API_URL`.
+La entrada pública es `/`; el inicio de sesión está en `/login`. Puedes acceder con email o nombre de usuario y contraseña. El backend debe tener configurado `JWT_SECRET`; el frontend utiliza únicamente `VITE_API_URL`.
 
 `AuthProvider` recupera el perfil con `GET /profile/me` y mantiene la sesión en `sessionStorage` para conservarla al recargar la pestaña. El login usa `useAuth` para acceder a este contexto; los servicios no mantienen otra sesión. Todas las peticiones pasan por `services/api.js` y el interceptor `interceptors/bearerTokenInterceptor.js`, que añade `Authorization: Bearer <token>`. Ante un 401 limpia la sesión vigente; un 403 muestra el error de permisos sin borrarla. Al cerrar sesión se desmontan las pantallas privadas y sus datos.
 
 El botón de cierre de sesión llama a `POST /auth/logout` y espera a que el backend guarde la revocación en `revoke_token` antes de eliminar el token local. Durante la petición se deshabilita el botón. Un fallo de red o un 500 muestra un error y conserva la sesión para reintentar; un 401 indica que la sesión ya no es válida y se limpia. La caducidad automática del JWT limpia la sesión local sin solicitar la revocación de un token ya caducado.
 
-Las rutas se separan por permisos: `/login` es pública; `/profile` requiere una sesión comprobada mediante `AuthGuard`; los listados y formularios de rutas, usuarios, roles, categorías, ubicaciones, guías y variantes requieren además `AdminGuard`. Un usuario autenticado sin rol administrador es redirigido a su perfil si intenta entrar en administración. Si falta la sesión, se redirige al login conservando el destino. La raíz y las rutas desconocidas llevan a `/routes` para administradores y a `/profile` para los demás usuarios. No hay páginas de home ni shop implementadas.
+Las rutas se separan por permisos: `/login` es pública; `/profile` requiere una sesión comprobada mediante `AuthGuard`; los listados y formularios de rutas, usuarios, roles, categorías, ubicaciones, guías y variantes requieren además `AdminGuard`. Un usuario autenticado sin rol administrador es redirigido a su perfil si intenta entrar en administración. Si falta la sesión, se redirige al login conservando el destino. La raíz muestra Home para cualquier visitante. Las rutas desconocidas muestran una página 404 con acceso al inicio. Tras iniciar sesión sin destino previo, los administradores van a `/routes` y los demás usuarios a Home.
 
 `AdminLayout` monta `RoutesProvider` después de comprobar el rol: acceder al perfil o intentar entrar sin permiso no carga datos del catálogo administrativo. El menú de administración solo aparece para administradores. Las autorizaciones del backend siguen siendo la comprobación definitiva de cada endpoint.
 
@@ -60,3 +60,35 @@ El enlace de perfil muestra un avatar circular con la primera imagen válida de 
 La creación y edición administrativa de usuarios envía `password`, nunca un hash calculado en el navegador. Deja la contraseña vacía al editar para conservarla.
 
 Verificación: `npm test` comprueba credenciales, envío del token, expiración y respuestas 401/403; `npm run build` compila la aplicación.
+
+## Catálogo público
+
+- Home (`/`): carruseles de categorías, ubicaciones y guías activos, y búsqueda.
+- Shop (`/shop`): rutas por categoría, destino y precio, con ordenación y paginación.
+- Details (`/shop/:slug`): datos de la ruta, variantes disponibles y carrusel de imágenes. Cada opción puede tener sus kilómetros, dificultad y duración; la cabecera y la información cambian al seleccionarla. Es un catálogo de consulta; no implementa compras ni reservas.
+
+`shopService` consume únicamente `/api/shop`, sin JWT. `useRoutes` carga el catálogo, sus opciones de filtros y el detalle; cancela solicitudes anteriores al navegar para evitar resultados desfasados. El antiguo hook administrativo se llama ahora `useAdminRoutes` y conserva `RoutesContext`.
+
+`useFilters` utiliza la URL como fuente de los filtros: `q`, `categoryId`, `locationId`, `minPrice`, `maxPrice`, `sort`, `page`, `limit` y `currency`. Se pueden compartir enlaces, recargar y usar Atrás/Adelante sin perder los filtros. Cambiar un filtro reinicia la página; cambiar de categoría limpia el destino. Buscar se aplica al enviar el formulario. Categoría, destino y ordenación actualizan la query string al seleccionarlos; la barra de precio tiene dos extremos y campos para introducir importes, y actualiza la URL automáticamente tras una pausa de 350 ms. Sus límites se obtienen de las variantes disponibles para categoría, destino y búsqueda; no se recortan al aplicar el propio precio.
+
+Los componentes `Search`, `Select`, `Pagination`, `Carousel`, `CollectionCarousel`, `CatalogFilters` y `RouteCard` comparten la estética de WalkingAlive con estilos acotados en `shop.css`. El carrusel permite elegir imágenes con flechas y miniaturas, sin reproducción automática. Las imágenes ausentes o con errores muestran una alternativa visual. `PriceRangeFilter` permite ajustar el precio arrastrando sus dos extremos, con teclado o escribiendo los importes. El listado muestra el número de opciones, sin una dificultad o distancia fija; los enlaces antiguos con filtros por kilómetros se limpian automáticamente.
+
+Home consume `GET /api/shop/home` sin caché: solo recibe categorías y ubicaciones publicadas activas y no eliminadas, y guías disponibles activos cuya cuenta sigue habilitada. Los carruseles permiten navegar con flechas, teclado o desplazamiento táctil. Las categorías y ubicaciones enlazan a Shop con su filtro en la URL. Al volver a Home o recuperar el foco de la pestaña se consultan de nuevo los datos para reflejar las desactivaciones del administrador.
+
+Home, Shop y Details son públicas. Perfil requiere `AuthGuard`; administración requiere además `AdminGuard`. El proveedor y las peticiones de administración solo se montan al entrar con un administrador.
+
+`npm test` incluye pruebas de filtros, navegación mediante query strings, rangos exactos y peticiones públicas sin afectar la sesión privada.
+
+## Vistas y filtros de administración
+
+Shop permite alternar tarjetas y lista; la vista se conserva en la URL mediante `view`. Estos parámetros de presentación nunca se envían al endpoint público.
+
+El dashboard de rutas (`/routes`) reutiliza búsqueda, categoría, destino, precio, ordenación y paginación, y añade filtros de estado, disponibilidad y borrado lógico. Filtra los conjuntos completos de rutas y variantes ya cargados mediante servicios protegidos; el precio se calcula con variantes no eliminadas de la moneda seleccionada, incluidas las desactivadas para poder administrarlas. Los dos límites de precio deben cumplirse en una misma variante. Los nombres de relaciones tienen espacio suficiente en las tablas y estas se desplazan horizontalmente cuando hace falta.
+
+Administración ofrece tabla, tarjetas, lista y calendario. El calendario es exclusivo de `AdminGuard`, conserva `view=calendar` y `month=AAAA-MM` en la URL y aplica todos los filtros sin limitarse a la página actual. Agrupa por fecha de salida en horario de Madrid, enlaza a edición y separa las rutas sin fecha. Tabla, tarjetas y lista conservan las acciones de estado, dificultad, disponibilidad, borrado lógico y restauración.
+
+## Accesibilidad
+
+El botón **Accesibilidad** está disponible en toda la aplicación, también en login. Abre un diálogo manejable con teclado y permite elegir modo claro, oscuro o del dispositivo; ajustar la letra entre 90 % y 150 %; y utilizar paletas para protanopia, deuteranopia, tritanopia o alto contraste. Las fotografías se conservan y los estados mantienen sus etiquetas de texto.
+
+`AccessibilityProvider` guarda estas preferencias en `localStorage` (`walkingalive.accessibility`), las restaura al recargar y permite restablecerlas. Si el almacenamiento no está disponible, los ajustes funcionan durante la sesión. La aplicación respeta la preferencia de movimiento reducido del dispositivo. Las pruebas cubren filtros administrativos, persistencia de parámetros de vista, rangos de precio, fechas del calendario y validación de preferencias.

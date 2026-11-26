@@ -89,6 +89,7 @@ La API de lectura `/api/shop` prepara las tres futuras páginas sin modificar lo
 
 | Método | Ruta | Uso |
 | --- | --- | --- |
+| GET | `/api/shop/home` | Categorías, ubicaciones y guías activos para los carruseles de Home |
 | GET | `/api/shop/categories` | Categorías para la página principal |
 | GET | `/api/shop/locations?categoryId=<id>` | Ubicaciones disponibles para filtrar esa categoría |
 | GET | `/api/shop/products?categoryId=<id>` | Listado de productos de una categoría |
@@ -100,6 +101,8 @@ Un producto es una **ruta existente**, no una colección nueva. Las consultas de
 El controlador lee la query string desde `req.query`. El servicio recibe y valida esos `queryParams`, convierte distancias y paginación y comprueba rangos. El repositorio construye los filtros y agregaciones de MongoDB con una lista de campos permitidos; no pasa objetos del cliente directamente a MongoDB.
 
 **Visibilidad:** solo se muestran categorías y ubicaciones con `status: published`, activas y no eliminadas. Los productos deben tener categoría publicada, `status: programado`, estar activos y no eliminados, y disponer de al menos una variante `available`, activa, no eliminada y con `capacity > 0`. Una ubicación asociada no publicable oculta el producto; las rutas antiguas con ubicación textual y sin `locationId` siguen visibles, pero no generan una opción de ubicación. Las categorías publicadas sin productos se devuelven igualmente. Los estados antiguos de rutas deben guardarse como `programado` para aparecer en Shop.
+
+`GET /api/shop/home` devuelve `{ categories, locations, guides }` con cabecera `Cache-Control: no-store`. Categorías y ubicaciones deben ser publicadas, activas y no eliminadas; también se incluyen las que todavía no tienen rutas. Los guías deben estar disponibles, activos, no eliminados y asociados a una cuenta habilitada y activa. Solo se devuelven sus campos públicos, sin email, teléfono, licencia ni referencia al usuario. Los parámetros administrativos para incluir inactivos o eliminados se rechazan.
 
 **Filtros de productos** (todos combinables y con límites incluidos):
 
@@ -116,7 +119,7 @@ Ejemplo de listado:
 GET /api/shop/products?categoryId=<id>&locationId=<id>&minDistance=3&maxDistance=15&minPrice=10&maxPrice=40&currency=EUR&page=1&limit=12&sort=price_asc
 ```
 
-La respuesta es `{ items: [...], pagination: { page, limit, total, totalPages, hasNextPage, hasPreviousPage } }`. Cada producto contiene `categoryId` y `locationId` con sus datos públicos, imágenes y `minPrice`, `maxPrice`, `currency` y `variantCount`. El rango y el contador resumen todas sus variantes vendibles en esa moneda, aunque un filtro de precio haya seleccionado solo algunas. El listado no incluye el array de variantes; el detalle sí lo devuelve en `variants`, ordenado por precio.
+La respuesta es `{ items: [...], priceRange: { min, max, currency }, pagination: { page, limit, total, totalPages, hasNextPage, hasPreviousPage } }`. Cada producto contiene `categoryId` y `locationId` con sus datos públicos, imágenes y `minPrice`, `maxPrice`, `currency` y `variantCount`. El rango y el contador resumen todas sus variantes vendibles en esa moneda, aunque un filtro de precio haya seleccionado solo algunas. El listado no incluye el array de variantes; el detalle sí lo devuelve en `variants`, ordenado por precio.
 
 Los importes se comparan en MongoDB como Decimal128 y se devuelven como cadenas decimales para conservar su precisión. La respuesta no expone cuentas, contraseñas, emails, teléfonos de usuarios ni campos de borrado lógico. Un producto oculto o inexistente devuelve 404, y filtros inválidos, desconocidos, repetidos o invertidos devuelven 400.
 
@@ -198,3 +201,21 @@ Los errores identifican el campo y la entidad de la relación: formato u obligat
 Rutas, usuarios, categorías, ubicaciones, guías y variantes admiten `url_image` al crear o actualizar. Cada elemento debe ser una URL HTTP/HTTPS; `[]` quita todas las imágenes. No se admiten archivos ni existe una colección independiente.
 
 `userService` calcula el hash al recibir `password` y conserva el contrato anterior de `passwordHash` precalculado para administradores. Las pruebas cubren Argon2id, JWT, autenticación, permisos, perfil, repositorios, servicios y peticiones HTTP reales a los siete recursos, con una base temporal independiente por archivo. Las pruebas HTTP del CRUD crean una sesión real de administrador y mantienen activos los middlewares de seguridad.
+
+La búsqueda pública acepta q (1 a 120 caracteres) en GET /api/shop/products. Busca texto literal en título, descripción y ubicación sin distinguir mayúsculas; se combina con los demás filtros antes de paginar.
+### Recorridos por variante y ejemplos adicionales
+
+Las variantes admiten `distanceKm`, `difficulty` (fácil, moderada o difícil) y `durationMinutes`. Se pueden crear y editar desde administración; omitirlos o usar `null` conserva la herencia de la ruta en la API pública. El detalle de Shop devuelve las métricas efectivas de cada variante. La distancia por sí sola no determina la dificultad: también depende del terreno y del recorrido.
+
+El listado devuelve `priceRange: { min, max, currency }` para la barra de precio, calculado con variantes vendibles de la categoría, ubicación y búsqueda elegidas. El rango es independiente del propio filtro de precio, orden y página; si no hay variantes disponibles, sus límites son `null`. Se conservan los importes exactos en el servidor. El frontend ya no ofrece filtro u ordenación por kilómetros.
+
+Los ejemplos compartidos están en `src/data/routeExamples.js`: 13 rutas y cuatro opciones por ruta (corta, clásica, clásica con transporte y ampliada). Los kilómetros, dificultades, duraciones y precios son datos de demostración.
+
+Para incorporar únicamente las cinco rutas adicionales y completar variantes de ejemplos existentes, conservando los datos, cuentas, precios personalizados, bajas y estados:
+
+```bash
+npm run seed:add-routes -- --dry-run
+npm run seed:add-routes
+```
+
+El script es idempotente: repetirlo no duplica rutas ni variantes ni restaura registros eliminados. `npm run seed -- --dry-run` valida el seed completo sin modificar datos; el seed normal mantiene su comportamiento de regeneración completa.
