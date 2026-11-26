@@ -16,8 +16,13 @@ export function addShopDocumentation(document) {
   document.components.schemas.ShopLocation = publicSchema('Location', [
     'name', 'description', 'city', 'region', 'country', 'meetingPoint', 'latitude', 'longitude', 'url_image'
   ]);
+  document.components.schemas.ShopGuide = publicSchema('Guide', ['name', 'description', 'specialty', 'url_image']);
+  document.components.schemas.ShopHome = {
+    type: 'object', required: ['categories', 'locations', 'guides'],
+    properties: { categories: array('ShopCategory'), locations: array('ShopLocation'), guides: array('ShopGuide') }
+  };
   document.components.schemas.ShopVariant = publicSchema('Variant', [
-    'name', 'description', 'sku', 'currency', 'capacity', 'minimumAge', 'includesTransport', 'url_image'
+    'name', 'description', 'sku', 'currency', 'capacity', 'distanceKm', 'difficulty', 'durationMinutes', 'minimumAge', 'includesTransport', 'url_image'
   ], { price: money });
   document.components.schemas.ShopProduct = publicSchema('Route', [
     'title', 'description', 'location', 'distanceKm', 'difficulty', 'durationMinutes', 'startAt', 'status', 'url_image'
@@ -38,6 +43,7 @@ export function addShopDocumentation(document) {
     type: 'object', required: ['items', 'pagination'],
     properties: {
       items: array('ShopProduct'),
+      priceRange: { type: 'object', properties: { min: { ...money, nullable: true }, max: { ...money, nullable: true }, currency: { type: 'string' } } },
       pagination: { type: 'object', properties: {
         page: { type: 'integer' }, limit: { type: 'integer' }, total: { type: 'integer' },
         totalPages: { type: 'integer' }, hasNextPage: { type: 'boolean' }, hasPreviousPage: { type: 'boolean' }
@@ -58,9 +64,11 @@ export function addShopDocumentation(document) {
     }
   });
   Object.assign(document.paths, {
+    '/shop/home': endpoint('Categorías y ubicaciones publicadas activas y guías disponibles activos para Home', ref('ShopHome')),
     '/shop/categories': endpoint('Categorías publicadas para la página principal', array('ShopCategory')),
     '/shop/locations': endpoint('Ubicaciones con productos disponibles para los filtros', array('ShopLocation'), [categoryParameter, currencyParameter]),
     '/shop/products': endpoint('Productos filtrados, ordenados y paginados', ref('ShopProductList'), [
+      parameter('q', { type: 'string', minLength: 1, maxLength: 120 }, 'Búsqueda literal por título, descripción o ubicación, sin distinguir mayúsculas.'),
       categoryParameter, parameter('locationId', id),
       parameter('minDistance', { type: 'number', minimum: 0 }, 'Distancia mínima en kilómetros, incluida.'),
       parameter('maxDistance', { type: 'number', minimum: 0 }, 'Distancia máxima en kilómetros, incluida.'),

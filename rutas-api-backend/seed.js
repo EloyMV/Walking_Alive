@@ -8,6 +8,7 @@ import { Guide } from './src/models/Guide.js';
 import { Route } from './src/models/Route.js';
 import { Variant } from './src/models/Variant.js';
 import { generateSlug } from './src/utils/slug.util.js';
+import { routeExamples, buildExampleVariants } from './src/data/routeExamples.js';
 import { hashPassword, passwordSchema } from './src/utils/password.js';
 
 dotenv.config();
@@ -132,64 +133,7 @@ const buildSeedData = async (preservedAdmin) => {
   const guideByEmail = Object.fromEntries(guides.map((guide) => [guide.email, guide]));
 
   // Distancias, duraciones y precios orientativos para probar la aplicación.
-  const routeExamples = [
-    {
-      title: 'Ruta del Cares', location: 'picos-de-europa', category: 'senderismo', guide: 'carlos',
-      distanceKm: 12, difficulty: 'moderada', durationMinutes: 240, price: '35.00', minimumAge: 12,
-      url_image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80',
-      description: 'Recorrido guiado de ejemplo por la garganta del Cares, entre paredes de roca y miradores.',
-      recommendedEquipment: 'Botas de senderismo, agua, comida y protección solar'
-    },
-    {
-      title: 'Caminito del Rey', location: 'el-chorro', category: 'senderismo', guide: 'luna',
-      distanceKm: 7.7, difficulty: 'moderada', durationMinutes: 180, price: '30.00', minimumAge: 12,
-      url_image: 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1200&q=80',
-      description: 'Ruta de ejemplo por las pasarelas del desfiladero de los Gaitanes.',
-      recommendedEquipment: 'Calzado cerrado, agua y ropa cómoda'
-    },
-    {
-      title: 'Ascensión al Mulhacén', location: 'sierra-nevada', category: 'montana', guide: 'carlos',
-      distanceKm: 20, difficulty: 'difícil', durationMinutes: 480, price: '65.00', minimumAge: 18,
-      url_image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80',
-      description: 'Jornada de ejemplo de alta montaña para participantes con experiencia y buena preparación física.',
-      recommendedEquipment: 'Botas de montaña, abrigo, impermeable, comida y agua'
-    },
-    {
-      title: 'Murallas y casco antiguo de Girona', location: 'girona', category: 'cultural', guide: 'oriol',
-      distanceKm: 4.5, difficulty: 'fácil', durationMinutes: 120, price: '18.00', minimumAge: 6,
-      url_image: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1200&q=80',
-      description: 'Paseo por calles históricas, plazas y miradores del casco antiguo de Girona.',
-      recommendedEquipment: 'Calzado cómodo, agua y cámara de fotos'
-    },
-    {
-      title: 'Senderismo al castillo de Sant Miquel', location: 'girona', category: 'senderismo', guide: 'luna',
-      distanceKm: 10, difficulty: 'moderada', durationMinutes: 210, price: '25.00', minimumAge: 10,
-      url_image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
-      description: 'Recorrido de ejemplo por caminos de bosque hasta un mirador del entorno de Girona.',
-      recommendedEquipment: 'Zapatillas de senderismo, agua y tentempié'
-    },
-    {
-      title: 'Miradores de Collserola', location: 'barcelona', category: 'senderismo', guide: 'luna',
-      distanceKm: 9, difficulty: 'moderada', durationMinutes: 180, price: '22.00', minimumAge: 10,
-      url_image: 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1200&q=80',
-      description: 'Ruta de ejemplo por senderos de Collserola con vistas sobre Barcelona.',
-      recommendedEquipment: 'Calzado de senderismo, agua y protección solar'
-    },
-    {
-      title: 'Paseo cultural por Montjuïc', location: 'barcelona', category: 'cultural', guide: 'oriol',
-      distanceKm: 5, difficulty: 'fácil', durationMinutes: 150, price: '20.00', minimumAge: 6,
-      url_image: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1200&q=80',
-      description: 'Paseo guiado de ejemplo por jardines, miradores y espacios históricos de Montjuïc.',
-      recommendedEquipment: 'Calzado cómodo, gorra y agua'
-    },
-    {
-      title: 'Senderos de la Albufera', location: 'albufera-de-valencia', category: 'senderismo', guide: 'luna',
-      distanceKm: 6, difficulty: 'fácil', durationMinutes: 120, price: '24.00', minimumAge: 6,
-      url_image: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80',
-      description: 'Paseo de ejemplo para conocer los paisajes y observar las aves del entorno de la Albufera.',
-      recommendedEquipment: 'Calzado cómodo, agua, prismáticos y repelente de insectos'
-    }
-  ];
+
   const now = new Date();
   const routes = routeExamples.map(({ location, category, guide, price, minimumAge, ...data }, index) => {
     const place = locationBySlug[location];
@@ -212,31 +156,9 @@ const buildSeedData = async (preservedAdmin) => {
     });
   });
 
-  const variants = routes.flatMap((route, index) => {
-    const example = routeExamples[index];
-    return [false, true].map((includesTransport) => {
-      const suffix = includesTransport ? 'con-transporte' : 'sin-transporte';
-      // Los importes se construyen con enteros y se guardan como Decimal128.
-      const cents = Number(example.price.replace('.', '')) + (includesTransport ? 1500 : 0);
-      const price = `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
-      return new Variant({
-        routeId: route._id,
-        name: includesTransport ? 'Ruta guiada con transporte' : 'Ruta guiada sin transporte',
-        description: includesTransport ? 'Incluye guía y traslado desde el punto de encuentro' : 'Incluye guía; desplazamiento por cuenta del participante',
-        sku: `RUTA-${String(index + 1).padStart(3, '0')}-${includesTransport ? 'BUS' : 'BASE'}`,
-        price: mongoose.Types.Decimal128.fromString(price),
-        currency: 'EUR',
-        capacity: route.difficulty === 'difícil' ? 8 : 20,
-        minimumAge: example.minimumAge,
-        includesTransport,
-        url_image: [includesTransport
-          ? 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1200&q=80'
-          : example.url_image],
-        slug: `${route.slug}-${suffix}`
-      });
-    });
-  });
-
+  const variants = routes.flatMap((route, index) =>
+    buildExampleVariants(route, routeExamples[index]).map((data) => new Variant(data))
+  );
   // Orden de inserción: primero los documentos referenciados.
   return [
     { model: Role, documents: roles },

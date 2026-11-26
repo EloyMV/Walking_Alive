@@ -6,10 +6,12 @@ import { Category } from '../src/models/Category.js';
 import { Location } from '../src/models/Location.js';
 import { Route } from '../src/models/Route.js';
 import { Variant } from '../src/models/Variant.js';
+import { Guide } from '../src/models/Guide.js';
+import { User } from '../src/models/User.js';
 import { shopService } from '../src/services/shopService.js';
 
 const id = (document) => String(document._id);
-const forbidden = ['password', 'passwordHash', 'email', 'phone', 'roleId', 'createdByUserId', 'guideId', 'deletedAt', '__v'];
+const forbidden = ['password', 'passwordHash', 'email', 'phone', 'roleId', 'createdByUserId', 'guideId', 'userId', 'licenseNumber', 'deletedAt', '__v'];
 function assertPublic(value) {
   if (!value || typeof value !== 'object') return;
   for (const field of forbidden) assert.equal(Object.hasOwn(value, field), false, field);
@@ -21,7 +23,7 @@ test('Shop: catálogo público, filtros, precios, variantes y permisos con Mongo
   await mongoose.connect(process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017', { dbName, serverSelectionTimeoutMS: 5000 });
   let server;
   try {
-    await Promise.all([Category.init(), Location.init(), Route.init(), Variant.init()]);
+    await Promise.all([Category.init(), Location.init(), Route.init(), Variant.init(), Guide.init(), User.init()]);
     const hike = await Category.create({ name: 'Senderismo', slug: 'senderismo' });
     const culture = await Category.create({ name: 'Cultural', slug: 'cultural' });
     await Category.create({ name: 'Vacía', slug: 'vacia' });
@@ -46,9 +48,9 @@ test('Shop: catálogo público, filtros, precios, variantes y permisos con Mongo
         url_image: ['https://example.test/variant.jpg'], ...extra
       });
     };
-    const first = await createRoute();
-    const cheap = await createVariant(first, '10.10');
-    const expensive = await createVariant(first, '25.25');
+    const first = await createRoute({ title: 'Camino (Cares) + río', description: 'Desfiladero ASTURIAS' });
+    const cheap = await createVariant(first, '10.10', { distanceKm: 3, difficulty: 'fácil', durationMinutes: 60 });
+    const expensive = await createVariant(first, '25.25', { distanceKm: 12, difficulty: 'difícil', durationMinutes: 180 });
     await createVariant(first, '1.25', { currency: 'USD' });
     for (const flags of [{ isActive: false }, { deletedAt: new Date() }, { status: 'unavailable' }, { capacity: 0 }]) {
       await createVariant(first, '0.01', flags);
@@ -98,6 +100,59 @@ test('Shop: catálogo público, filtros, precios, variantes y permisos con Mongo
       await request('/categories', 401); await request('/routes', 401); await request('/users', 401); await request('/variants', 401);
       await request('/shop/products', 404, 'POST');
     });
+    await t.test('Home solo publica colecciones activas y refleja desactivaciones sin exponer datos privados', async () => {
+      const createGuide = async (slug, guideFlags = {}, accountFlags = {}) => {
+        const user = await User.create({
+          name: 'Guía', lastName: 'Prueba', email: slug + '@example.test', slug: 'user-' + slug,
+          roleId: new mongoose.Types.ObjectId(), passwordHash: 'test-fixture-no-login',
+          status: 'enabled', isActive: true, ...accountFlags
+        });
+        return Guide.create({
+          userId: user._id, name: 'Guía ' + slug, slug, email: slug + '@example.test',
+          licenseNumber: 'PRIVATE-' + slug, phone: '600000000', specialty: 'Senderismo',
+          url_image: ['https://example.test/guide.jpg'], ...guideFlags
+        });
+      };
+      const visible = await createGuide('visible');
+      await Guide.collection.updateOne({ _id: visible._id }, { $set: { url_image: 'https://example.test/guide.jpg' } });
+      await createGuide('inactivo', { isActive: false });
+      await createGuide('eliminado', { deletedAt: new Date() });
+      await createGuide('no-disponible', { status: 'unavailable' });
+      await createGuide('cuenta-inactiva', {}, { isActive: false });
+      await createGuide('cuenta-eliminada', {}, { deletedAt: new Date() });
+      await createGuide('cuenta-bloqueada', {}, { status: 'blocked' });
+      const orphan = await createGuide('sin-cuenta');
+      await User.deleteOne({ _id: orphan.userId });
+      const initial = await request('/shop/home');
+      assert.deepEqual(initial.categories.map((item) => item.slug).sort(), ['cultural', 'senderismo', 'vacia']);
+      assert.deepEqual(initial.locations.map((item) => item.slug).sort(), ['norte', 'sin-productos', 'sur']);
+      assert.deepEqual(initial.guides.map(id), [id(visible)]);
+      assert.deepEqual(initial.guides[0].url_image, ['https://example.test/guide.jpg']);
+      const response = await fetch(base + '/shop/home');
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      await request('/shop/home?includeDeleted=true', 400);
+      await request('/shop/home?isActive=false', 400);
+      try {
+        await Promise.all([
+          Category.updateOne({ _id: hike._id }, { isActive: false }),
+          Location.updateOne({ _id: north._id }, { isActive: false }),
+          Guide.updateOne({ _id: visible._id }, { isActive: false })
+        ]);
+        const inactive = await request('/shop/home');
+        assert.equal(inactive.categories.some((item) => id(item) === id(hike)), false);
+        assert.equal(inactive.locations.some((item) => id(item) === id(north)), false);
+        assert.deepEqual(inactive.guides, []);
+        const filteredProducts = await products();
+        assert.equal(filteredProducts.items.some((item) => id(item.categoryId) === id(hike) || item.locationId?._id === id(north)), false);
+      } finally {
+        await Promise.all([
+          Category.updateOne({ _id: hike._id }, { isActive: true }),
+          Location.updateOne({ _id: north._id }, { isActive: true }),
+          Guide.updateOne({ _id: visible._id }, { isActive: true })
+        ]);
+      }
+      assert.deepEqual((await request('/shop/home')).guides.map(id), [id(visible)]);
+    });
     await t.test('El listado está paginado y oculta rutas y relaciones no disponibles', async () => {
       const result = await products();
       assert.equal(result.pagination.total, 6);
@@ -118,6 +173,20 @@ test('Shop: catálogo público, filtros, precios, variantes y permisos con Mongo
       assert.equal((await products('?categoryId=' + new mongoose.Types.ObjectId())).pagination.total, 0);
       assert.equal((await products('?minDistance=100')).pagination.total, 0);
     });
+    await t.test('La búsqueda es literal, ignora mayúsculas y combina filtros antes de paginar', async () => {
+      const search = (q, extra = '') => products('?q=' + encodeURIComponent(q) + extra);
+      assert.deepEqual((await search('Camino (Cares) + río')).items.map(id), [id(first)]);
+      assert.deepEqual((await search('  asturias  ')).items.map(id), [id(first)]);
+      assert.deepEqual((await search('Lugar textual')).items.map(id), [id(legacy)]);
+      assert.equal((await search('.*')).pagination.total, 0);
+      assert.equal((await search('asturias', '&categoryId=' + culture._id)).pagination.total, 0);
+      const paged = await search('ruta', '&page=2&limit=1');
+      assert.equal(paged.items.length, 1);
+      assert.ok(paged.pagination.total > 1);
+      await request('/shop/products?q=' + 'a'.repeat(121), 400);
+      await request('/shop/products?q[$ne]=null', 400);
+      await request('/shop/products?q=a&q=b', 400);
+    });
     await t.test('El precio filtra UNA variante y nunca mezcla límites de dos variantes', async () => {
       assert.deepEqual((await products('?minPrice=12&maxPrice=20')).items.map(id), [id(legacy)]);
       assert.deepEqual((await products('?minPrice=25.25&maxPrice=25.25')).items.map(id), [id(first)]);
@@ -127,6 +196,19 @@ test('Shop: catálogo público, filtros, precios, variantes y permisos con Mongo
       assert.equal(result.items[0].minPrice, '10.10');
       assert.equal(result.items[0].maxPrice, '25.25');
       assert.equal(result.items[0].variantCount, 2);
+    });
+    await t.test('La barra de precio usa límites disponibles que no se recortan al filtrar o paginar', async () => {
+      const initial = await products();
+      assert.deepEqual(initial.priceRange, { min: '0.00', max: '60.00', currency: 'EUR' });
+      const filtered = await products('?minPrice=25&maxPrice=41&page=1&limit=1');
+      assert.deepEqual(filtered.priceRange, initial.priceRange);
+      assert.ok(filtered.pagination.total > filtered.items.length);
+      assert.deepEqual((await products('?currency=USD')).priceRange, { min: '1.25', max: '12.50', currency: 'USD' });
+      const empty = await products('?q=texto-inexistente');
+      assert.deepEqual(empty.priceRange, { min: null, max: null, currency: 'EUR' });
+      const noMatches = await products('?minPrice=900');
+      assert.equal(noMatches.pagination.total, 0);
+      assert.deepEqual(noMatches.priceRange, initial.priceRange);
     });
     await t.test('La moneda separa los precios y las variantes', async () => {
       const result = await products('?currency=usd&sort=price_asc');
@@ -154,6 +236,12 @@ test('Shop: catálogo público, filtros, precios, variantes y permisos con Mongo
       assert.equal(detail._id, id(first));
       assert.deepEqual(detail.variants.map(id), [id(cheap), id(expensive)]);
       assert.deepEqual(detail.variants.map((variant) => variant.price), ['10.10', '25.25']);
+      assert.deepEqual(detail.variants.map((variant) => variant.distanceKm), [3, 12]);
+      assert.deepEqual(detail.variants.map((variant) => variant.difficulty), ['fácil', 'difícil']);
+      assert.deepEqual(detail.variants.map((variant) => variant.durationMinutes), [60, 180]);
+      const inherited = await request('/shop/products/' + legacy._id);
+      assert.equal(inherited.variants[0].distanceKm, legacy.distanceKm);
+      assert.equal(inherited.variants[0].difficulty, legacy.difficulty);
       assert.deepEqual(detail.variants[0].url_image, ['https://example.test/legacy-variant.jpg']);
       assert.equal(detail.categoryId._id, id(hike));
       assert.equal(detail.locationId._id, id(north));

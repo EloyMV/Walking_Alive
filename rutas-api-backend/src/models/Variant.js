@@ -45,6 +45,9 @@ const variantSchema = new mongoose.Schema(
       validate: Number.isInteger,
       required: true
     },
+    distanceKm: { type: Number, min: 0.1 },
+    difficulty: { type: String, enum: ['fácil', 'moderada', 'difícil'] },
+    durationMinutes: { type: Number, min: 1, validate: (value) => value == null || Number.isInteger(value) },
     minimumAge: {
       type: Number,
       min: 0,

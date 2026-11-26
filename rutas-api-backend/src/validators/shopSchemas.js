@@ -24,6 +24,7 @@ export const shopCategoriesQuery = z.object({}).strict();
 export const shopCurrencyQuery = z.object({ currency }).strict();
 export const shopLocationsQuery = z.object({ categoryId: shopId.optional(), currency }).strict();
 export const shopProductsQuery = z.object({
+  q: z.string().trim().min(1).max(120).optional(),
   categoryId: shopId.optional(),
   locationId: shopId.optional(),
   minDistance: distance.optional(),

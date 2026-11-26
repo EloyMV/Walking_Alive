@@ -39,12 +39,12 @@ test('Shop: no admite objetos de MongoDB, arrays ni opciones administrativas', (
 });
 
 test('Shop: Swagger publica el catalogo sin exigir JWT y mantiene privados los CRUD', () => {
-  for (const endpoint of ['/shop/categories', '/shop/locations', '/shop/products', '/shop/products/{id}', '/shop/products/slug/{slug}']) {
+  for (const endpoint of ['/shop/home', '/shop/categories', '/shop/locations', '/shop/products', '/shop/products/{id}', '/shop/products/slug/{slug}']) {
     assert.deepEqual(swaggerDocument.paths[endpoint].get.security, []);
   }
   assert.deepEqual(swaggerDocument.security, [{ bearerAuth: [] }]);
   assert.equal(swaggerDocument.paths['/routes'].get.security, undefined);
-  for (const schema of ['ShopCategory', 'ShopLocation', 'ShopVariant', 'ShopProduct', 'ShopProductDetail', 'ShopProductList']) {
+  for (const schema of ['ShopHome', 'ShopGuide', 'ShopCategory', 'ShopLocation', 'ShopVariant', 'ShopProduct', 'ShopProductDetail', 'ShopProductList']) {
     assert.ok(swaggerDocument.components.schemas[schema]);
   }
 });

@@ -30,7 +30,7 @@ test('Servicios de las entidades del seed con MongoDB', async (t) => {
       },
       variant: {
         name: 'Sin transporte', sku: 'SERVICES-BASE', price: '12.50', currency: 'EUR',
-        capacity: 10, url_image: ['https://example.test/variant-services.jpg', 'https://example.test/variant-2-services.jpg']
+        capacity: 10, distanceKm: 3.5, difficulty: 'fácil', durationMinutes: 75, url_image: ['https://example.test/variant-services.jpg', 'https://example.test/variant-2-services.jpg']
       }
     };
     const references = {
@@ -72,6 +72,11 @@ test('Servicios de las entidades del seed con MongoDB', async (t) => {
         assert.notEqual(new Date(document.createdAt).getTime(), 0);
         assert.equal(document.unknownField, undefined);
         if (name === 'user') assert.equal(document.passwordHash, undefined);
+        if (name === 'variant') {
+          assert.equal(document.distanceKm, 3.5);
+          assert.equal(document.difficulty, 'fácil');
+          assert.equal(document.durationMinutes, 75);
+        }
         for (const [field, related] of Object.entries(references[name] || {})) {
           assert.equal(idOf(document[field]), idOf(documents[related]));
           assert.ok(document[field].slug);

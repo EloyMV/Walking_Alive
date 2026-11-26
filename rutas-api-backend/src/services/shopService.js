@@ -3,6 +3,11 @@ import { shopCategoriesQuery, shopCurrencyQuery, shopId, shopLocationsQuery, sho
 import { AppError } from '../utils/app-error.js';
 
 class ShopService {
+  getHome(queryParams = {}) {
+    shopCategoriesQuery.parse(queryParams);
+    return shopRepository.findHome();
+  }
+
   getCategories(queryParams = {}) {
     shopCategoriesQuery.parse(queryParams);
     return shopRepository.findCategories();
@@ -15,12 +20,12 @@ class ShopService {
 
   async getProducts(queryParams = {}) {
     const { page, limit, sort, ...filters } = shopProductsQuery.parse(queryParams);
-    const { items, total } = await shopRepository.findProducts({
+    const { items, total, priceRange } = await shopRepository.findProducts({
       filters, sort, skip: (page - 1) * limit, limit
     });
     const totalPages = Math.ceil(total / limit);
     return {
-      items,
+      items, priceRange,
       pagination: { page, limit, total, totalPages, hasNextPage: page < totalPages, hasPreviousPage: page > 1 && total > 0 }
     };
   }

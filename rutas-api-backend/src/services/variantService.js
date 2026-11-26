@@ -9,7 +9,7 @@ class VariantService extends EntityService {
       label: 'Variante',
       fields: [
         'routeId', 'name', 'description', 'sku', 'price', 'currency',
-        'capacity', 'minimumAge', 'includesTransport', 'url_image', 'status', 'isActive'
+        'capacity', 'distanceKm', 'difficulty', 'durationMinutes', 'minimumAge', 'includesTransport', 'url_image', 'status', 'isActive'
       ],
     });
   }

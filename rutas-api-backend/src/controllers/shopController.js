@@ -1,6 +1,10 @@
 import { shopService } from '../services/shopService.js';
 
 export const shopController = {
+  async getHome(req, res, next) {
+    try { res.set('Cache-Control', 'no-store').json(await shopService.getHome(req.query)); }
+    catch (error) { next(error); }
+  },
   async getCategories(req, res, next) {
     try { res.json(await shopService.getCategories(req.query)); }
     catch (error) { next(error); }

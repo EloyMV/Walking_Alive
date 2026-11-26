@@ -22,6 +22,9 @@ const body = z.object({
   ]),
   currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/),
   capacity: z.number().int().min(0),
+  distanceKm: z.number().finite().min(0.1).nullable().optional(),
+  difficulty: z.enum(['fácil', 'moderada', 'difícil']).nullable().optional(),
+  durationMinutes: z.number().int().min(1).nullable().optional(),
   minimumAge: z.number().int().min(0).optional(),
   includesTransport: z.boolean().optional(),
   url_image: urlImageSchema,
@@ -34,7 +37,7 @@ const queryShape = {
   _id: mongoId.optional(),
   slug: z.string().trim().min(1).max(300).optional()
 };
-const numericFields = new Set(['capacity', 'minimumAge']);
+const numericFields = new Set(['capacity', 'distanceKm', 'durationMinutes', 'minimumAge']);
 const booleanFields = new Set(['includesTransport', 'isActive']);
 // Las query strings se convierten y después se validan con las reglas de cada campo.
 for (const [field, schema] of Object.entries(body.shape)) {

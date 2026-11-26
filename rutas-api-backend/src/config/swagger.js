@@ -32,7 +32,7 @@ const propertyFor = (path) => {
     case 'ObjectId': schema = { type: 'string', pattern: '^[a-fA-F0-9]{24}$' }; break;
     case 'Boolean': schema = { type: 'boolean' }; break;
     case 'Number':
-      schema = { type: path.validators.some(({ validator }) => validator === Number.isInteger) ? 'integer' : 'number' };
+      schema = { type: (path.path === 'durationMinutes' || path.validators.some(({ validator }) => validator === Number.isInteger)) ? 'integer' : 'number' };
       if (options.min !== undefined) schema.minimum = limit(options.min);
       if (options.max !== undefined) schema.maximum = limit(options.max);
       break;
