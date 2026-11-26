@@ -1,0 +1,94 @@
+/* Vistas de catálogo y dashboard. */
+.view-switcher { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; }
+.view-switcher button { padding: 9px 14px; border: 1px solid var(--border); border-radius: 9px; background: #fffef9; color: var(--forest); font-size: .76rem; font-weight: 700; cursor: pointer; }
+.view-switcher button[aria-pressed="true"] { background: var(--forest); color: #fffef9; border-color: var(--forest); }
+.catalog-product-grid.catalog-product-list { grid-template-columns: 1fr; grid-auto-rows: 1fr; }
+.catalog-product-list .catalog-card-link { display: grid; grid-template-columns: minmax(180px, 32%) minmax(0, 1fr); }
+.catalog-product-list .catalog-card-photo { height: auto; min-height: 235px; overflow: hidden; }
+.catalog-product-list .catalog-card-photo > .catalog-image { position: absolute; inset: 0; }
+.catalog-product-list .catalog-card-body { display: flex; flex-direction: column; min-width: 0; }
+.catalog-product-list .catalog-card-body h2 { min-height: 0; }
+.catalog-product-list .catalog-card-description { min-height: 0; }
+.catalog-product-list .catalog-card-bottom { flex-wrap: nowrap; margin-top: auto; }
+.admin-routes-dashboard > .catalog-search { margin-bottom: 30px; }
+.admin-dashboard-layout { display: grid; grid-template-columns: 245px minmax(0, 1fr); gap: 26px; align-items: start; }
+.admin-dashboard-results { min-width: 0; }
+/* El panel fijo cabe en la pantalla y permite alcanzar los últimos filtros. */
+.admin-dashboard-layout > .catalog-filters {
+  --admin-filters-top: 112px;
+  max-height: calc(100dvh - var(--admin-filters-top) - 20px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-gutter: stable;
+  scroll-padding-block: 16px;
+}
+html[data-large-text="true"] .admin-dashboard-layout > .catalog-filters { --admin-filters-top: 16px; }
+.admin-extra-filters { display: grid; gap: 18px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
+.admin-route-cards { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-route-card { min-width: 0; background: #fffef9; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; padding: 22px; display: grid; gap: 22px; }
+.admin-route-card-main { min-width: 0; }
+.admin-route-card-main strong { display: block; font-size: 1.2rem; line-height: 1.3; overflow-wrap: break-word; }
+.admin-route-card .entity-list-thumbnail { width: 100%; height: 180px; margin-bottom: 18px; object-fit: cover; }
+.admin-route-card .route-description { min-width: 0; max-width: none; }
+.admin-route-card-relations .relation-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; max-width: none; gap: 16px; }
+.admin-route-card-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.admin-route-card-controls > label { display: grid; gap: 6px; font-size: .7rem; min-width: 0; }
+.admin-route-card-controls label > span:first-child { color: var(--muted); }
+.admin-route-price { flex-basis: 100%; font-size: 1rem; font-weight: 750; }
+.admin-route-card .card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-route-cards-list { grid-template-columns: 1fr; grid-auto-rows: 1fr; }
+.admin-route-cards-list .admin-route-card { grid-template-columns: minmax(0, 1fr) minmax(180px, .8fr) minmax(160px, .7fr); gap: 22px; }
+.admin-route-cards-list .admin-route-card-relations .relation-summary { grid-template-columns: 1fr; }
+.admin-route-cards-list .admin-route-card-actions { grid-column: 1 / -1; }
+.admin-route-card.route-row-deleted { background: #d2d2d2; color: #444; border-color: #999; box-shadow: inset 5px 0 #6b6b6b; }
+.admin-route-card.route-row-deleted .admin-route-card-main strong { text-decoration: line-through; }
+.admin-route-card.route-row-deleted .entity-list-thumbnail { filter: grayscale(1); opacity: .6; }
+/* Las relaciones tienen una columna propia: los nombres nunca se comprimen letra a letra. */
+.data-table { table-layout: auto; }
+.data-table:has(.relation-badge) { min-width: 1040px; }
+.data-table td:first-child { min-width: 240px; }
+.data-table td:has(.relation-badge) { min-width: 220px; }
+.relation-badge { overflow-wrap: normal; word-break: normal; white-space: normal; max-width: 240px; }
+.data-table .relation-badge { min-width: 150px; }
+.admin-route-card .relation-badge { max-width: 100%; overflow-wrap: break-word; }
+.route-calendar { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: #fffef9; }
+.calendar-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px; }
+.calendar-toolbar h3 { margin: 0; font-size: 1.25rem; text-transform: capitalize; }
+.calendar-toolbar > div { display: flex; gap: 8px; }
+.calendar-note { margin: 0; padding: 0 22px 20px; font-size: .75rem; }
+.calendar-scroll { overflow-x: auto; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(120px, 1fr)); min-width: 840px; }
+.calendar-weekday { padding: 12px 8px; background: #eaf0e2; border-block: 1px solid var(--border); font-size: .7rem; font-weight: 700; text-align: center; }
+.calendar-day { min-height: 125px; padding: 9px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-width: 0; }
+.calendar-day > time { display: inline-grid; place-items: center; min-width: 25px; min-height: 25px; font-size: .72rem; margin-bottom: 7px; }
+.calendar-day-outside { background: #f0f1ea; }
+.calendar-day-outside > time { opacity: .5; }
+.calendar-today > time { background: var(--forest); color: white; border-radius: 50%; font-weight: 750; }
+.calendar-event { display: grid; gap: 5px; border: 1px solid #d2dfc9; border-left-width: 3px; border-radius: 5px; background: #edf3e6; padding: 7px; margin-bottom: 7px; overflow-wrap: break-word; }
+.calendar-event > span:first-child { font-size: .58rem; font-weight: 650; }
+.calendar-event a, .calendar-event > span:last-child { color: inherit; font-size: .7rem; font-weight: 700; line-height: 1.4; }
+.calendar-event-deleted { background: #d0d0d0; color: #454545; border-color: #8d8d8d; text-decoration: line-through; }
+.calendar-undated { padding: 22px; }
+.calendar-undated h3 { font-size: .95rem; }
+.calendar-undated ul { padding-left: 20px; display: grid; gap: 10px; font-size: .8rem; }
+.calendar-undated a { color: var(--forest); }
+@media (max-width: 1250px) {
+  .admin-route-cards { grid-template-columns: 1fr; }
+  .admin-route-cards-list .admin-route-card { grid-template-columns: 1fr 1fr; }
+  .admin-route-cards-list .admin-route-card-controls { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .admin-dashboard-layout { grid-template-columns: 1fr; }
+  .admin-dashboard-layout > .catalog-filters { position: static; max-height: none; overflow-y: visible; scrollbar-gutter: auto; }
+  .admin-extra-filters { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .catalog-product-list .catalog-card-link { grid-template-columns: 1fr; }
+  .catalog-product-list .catalog-card-photo { height: 210px; min-height: 0; }
+  .admin-route-cards-list .admin-route-card { grid-template-columns: 1fr; }
+  .admin-route-card-relations .relation-summary { grid-template-columns: 1fr; }
+  .admin-extra-filters { grid-template-columns: 1fr; }
+  .calendar-toolbar { align-items: start; flex-direction: column; }
+  .view-switcher button { flex: 1; padding-inline: 10px; }
+}

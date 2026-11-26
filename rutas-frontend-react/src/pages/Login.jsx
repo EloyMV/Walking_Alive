@@ -13,7 +13,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const { state } = useLocation();
   const { register, handleSubmit, resetField, formState: { errors, isSubmitting } } = useForm({ defaultValues: { identifier: '', password: '' } });
-  const destination = loginDestination(state?.from, isAdmin ? ROUTES.routes : ROUTES.profile);
+  const destination = loginDestination(state?.from, isAdmin ? ROUTES.routes : ROUTES.home);
 
   async function submit({ identifier, password }) {
     setError('');
@@ -21,14 +21,14 @@ export default function Login() {
     catch (err) { setError(err.message || 'No se pudo iniciar sesión. Comprueba la conexión.'); }
   }
 
-  if (loading) return <main className="container main-content" role="status">Recuperando tu sesión…</main>;
-  if (sessionError) return <main className="container main-content"><ErrorState message={sessionError} onRetry={refreshProfile} />{logoutError && <ErrorState message={logoutError} />}<button className="button button-ghost" onClick={logout} disabled={loggingOut}>{loggingOut ? 'Cerrando sesión…' : 'Iniciar una nueva sesión'}</button></main>;
+  if (loading) return <main id="main-content" className="container main-content" role="status">Recuperando tu sesión…</main>;
+  if (sessionError) return <main id="main-content" className="container main-content"><ErrorState message={sessionError} onRetry={refreshProfile} />{logoutError && <ErrorState message={logoutError} />}<button className="button button-ghost" onClick={logout} disabled={loggingOut}>{loggingOut ? 'Cerrando sesión…' : 'Iniciar una nueva sesión'}</button></main>;
   if (profile) return <Navigate to={destination} replace />;
 
-  return <main className="auth-page">
+  return <main id="main-content" className="auth-page">
     <div className="auth-shell">
       <section className="auth-story" aria-label="WalkingAlive">
-        <Brand to={ROUTES.login} />
+        <Brand to={ROUTES.home} />
         <div><p className="eyebrow">EL CAMINO CONTINÚA</p><h1>Tu próxima aventura<br />empieza aquí.</h1><p>Un lugar para organizar tus rutas, encontrar nuevos caminos y seguir caminando.</p></div>
         <svg className="auth-landscape" viewBox="0 0 540 260" fill="none" aria-hidden="true">
           <circle cx="409" cy="54" r="28" fill="#e7a663" />

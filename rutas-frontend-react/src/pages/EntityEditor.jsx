@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useCategories, useGuides, useLocations, useRoles, useRoutes, useUsers, useVariants, useEntityRecord } from '../hooks';
+import { useCategories, useGuides, useLocations, useRoles, useAdminRoutes, useUsers, useVariants, useEntityRecord } from '../hooks';
 import EntityForm from '../features/entities/EntityForm';
 import { entityResources } from '../features/entities/entityResources';
 import ErrorState from '../components/ErrorState';
@@ -22,7 +22,7 @@ export default function EntityEditor({ config, editing = false }) {
   const locations = useLocations({ enabled: requiredRelations.has('locations') });
   const guides = useGuides({ enabled: requiredRelations.has('guides') });
   const variants = useVariants({ enabled: requiredRelations.has('variants') });
-  const routes = useRoutes();
+  const routes = useAdminRoutes();
   const states = { roles, users, categories, locations, guides, variants, routes: { items: routes.routes.filter((route) => !route.deletedAt), loading: routes.loading, error: routes.error, reload: routes.loadRoutes } };
   const relationStates = [...requiredRelations].map((key) => ({ key, ...states[key] }));
   const relations = Object.fromEntries(relationStates.map(({ key, items }) => [key, items]));

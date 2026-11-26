@@ -75,10 +75,13 @@ export const entityConfigs = [
       { name: 'price', label: 'Precio', type: 'number', required: true, min: 0, step: 'any', decimal: true },
       { name: 'currency', label: 'Moneda (código ISO)', type: 'text', required: true, maxLength: 3, uppercase: true, defaultValue: 'EUR', pattern: '^[A-Z]{3}$', help: 'Tres letras, por ejemplo EUR o USD.' },
       { name: 'capacity', label: 'Plazas', type: 'number', required: true, min: 0, step: 1, integer: true },
+      { name: 'distanceKm', label: 'Kilómetros de esta variante', type: 'number', min: 0.1, step: 'any', nullable: true, help: 'Vacío para usar la distancia de la ruta.' },
+      { name: 'difficulty', label: 'Dificultad de esta variante', type: 'select', nullable: true, options: [{ value: '', label: 'Usar dificultad de la ruta' }, { value: 'fácil', label: 'Fácil' }, { value: 'moderada', label: 'Moderada' }, { value: 'difícil', label: 'Difícil' }] },
+      { name: 'durationMinutes', label: 'Duración de esta variante (minutos)', type: 'number', min: 1, step: 1, integer: true, nullable: true, help: 'Vacío para usar la duración de la ruta.' },
       { name: 'minimumAge', label: 'Edad mínima', type: 'number', min: 0, step: 1, integer: true, defaultValue: 0 },
       { name: 'includesTransport', label: 'Incluye transporte', type: 'checkbox', defaultValue: false }
     ],
-    listFields: ['routeId', 'price', 'capacity', 'includesTransport'],
+    listFields: ['routeId', 'price', 'distanceKm', 'difficulty', 'capacity'],
     listSummary: ['sku']
   },
   {

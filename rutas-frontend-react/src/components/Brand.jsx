@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { ROUTES } from '../routes/paths';
 
-export default function Brand({ to = ROUTES.routes }) {
+export default function Brand({ to = ROUTES.home }) {
   return <NavLink to={to} className="brand" aria-label="WalkingAlive, inicio">
     <span className="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none">
       <path d="M3 23 12 8l6 10 4-7 7 12" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />

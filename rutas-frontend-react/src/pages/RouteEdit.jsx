@@ -2,14 +2,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import RouteForm from '../features/routes/RouteForm';
 import ErrorState from '../components/ErrorState';
 import Skeleton from '../components/Skeleton';
-import { useCategories, useGuides, useLocations, useRoute, useRoutes, useRouteSubmission, useUsers } from '../hooks';
+import { useCategories, useGuides, useLocations, useRoute, useAdminRoutes, useRouteSubmission, useUsers } from '../hooks';
 import { ROUTES } from '../routes/paths';
 
 export default function RouteEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { route, loading, error } = useRoute(id);
-  const { updateRoute } = useRoutes();
+  const { updateRoute } = useAdminRoutes();
   const { categories, loading: loadingCategories, error: categoriesError, reload: reloadCategories } = useCategories();
   const { locations, loading: loadingLocations, error: locationsError, reload: reloadLocations } = useLocations();
   const { guides, loading: loadingGuides, error: guidesError, reload: reloadGuides } = useGuides();

@@ -4,15 +4,40 @@ import DataTable from '../components/DataTable';
 import ErrorState from '../components/ErrorState';
 import Skeleton from '../components/Skeleton';
 import RelationBadge from '../components/RelationBadge';
-import { useRoutes } from '../hooks';
+import { useAdminRoutes, useVariants } from '../hooks';
+import useFilters from '../hooks/useFilters';
+import Search from '../components/Search';
+import Select from '../components/Select';
+import Pagination from '../components/Pagination';
+import CatalogFilters from '../components/CatalogFilters';
+import ViewSwitcher from '../components/ViewSwitcher';
+import RouteCalendar from '../components/RouteCalendar';
+import AdminRouteCards from '../components/AdminRouteCards';
+import { ADMIN_ROUTE_DEFAULTS, filterAdminRoutes, relationOptions } from '../utils/adminRouteFilters.js';
+import { SHOP_SORT_OPTIONS, shopFilterError } from '../utils/shopFilters.js';
+import { formatPrice } from '../utils/shopFormat.js';
 import { ROUTES } from '../routes/paths';
 import { confirmAction } from '../utils/sweetAlert';
 import { getRouteStatus, ROUTE_STATUS_OPTIONS } from '../features/routes/routeStatus';
 
 export default function RouteList() {
-  const { routes, loading, error, loadRoutes, updateRoute, removeRoute, changeRouteActivation, changeRouteStatus, restoreRoute } = useRoutes();
+  const { routes, loading, error, loadRoutes, updateRoute, removeRoute, changeRouteActivation, changeRouteStatus, restoreRoute } = useAdminRoutes();
   const [actionError, setActionError] = useState('');
   const [pendingRoutes, setPendingRoutes] = useState({});
+  const { filters, setFilter, setFilters, setPage, clearFilters } = useFilters({ defaults: ADMIN_ROUTE_DEFAULTS });
+  const variantCollection = useVariants();
+  const filteringLoading = loading || variantCollection.loading;
+  const filterError = shopFilterError(filters) ||
+    (!['', 'true', 'false'].includes(filters.isActive) ? 'Disponibilidad inválida.' : '') ||
+    (!['all', 'present', 'deleted'].includes(filters.deleted) ? 'Filtro de bajas inválido.' : '') ||
+    (filters.status && !ROUTE_STATUS_OPTIONS.some((option) => option.value === filters.status) ? 'Estado inválido.' : '');
+  const filtered = filterError ? { items: [], priceRange: null } : filterAdminRoutes(routes, variantCollection.items, filters);
+  const page = Number(filters.page), limit = Number(filters.limit);
+  const totalPages = Math.ceil(filtered.items.length / limit);
+  const pageRows = filtered.items.slice((page - 1) * limit, page * limit);
+  const view = ['table', 'grid', 'list', 'calendar'].includes(filters.view) ? filters.view : 'table';
+  const categories = relationOptions(routes, 'categoryId');
+  const locations = relationOptions(routes.filter((route) => !filters.categoryId || route.categoryId?._id === filters.categoryId), 'locationId');
   const liveRoutes = routes.filter((route) => !route.deletedAt);
   const statistics = [
     { label: 'Rutas en el mapa', value: routes.length },
@@ -70,6 +95,7 @@ export default function RouteList() {
         <div><span className="relation-caption">Creado por</span><RelationBadge value={route.createdByUserId} /></div>
       </div>
     },
+    { key: 'price', label: 'Precio', render: (route) => <span className="admin-list-price">{route.adminMinPrice == null ? 'Sin precio' : 'Desde ' + formatPrice(route.adminMinPrice, filters.currency)}</span> },
     { key: 'distanceKm', label: 'Distancia', render: (route) => `${route.distanceKm} km` },
     {
       key: 'difficulty',
@@ -172,35 +198,42 @@ export default function RouteList() {
   ];
 
   return (
-    <section>
+    <section className="admin-routes-dashboard">
       <div className="page-header routes-hero">
-        <div>
-          <p className="eyebrow">TU PRÓXIMA AVENTURA</p>
-          <h1>El camino empieza aquí.</h1>
-          <p className="muted">Organiza tus rutas, marca el ritmo y sigue explorando.</p>
-        </div>
+        <div><p className="eyebrow">CUADERNO DE RUTAS</p><h1>Organiza el próximo camino.</h1><p className="muted">Busca, filtra y planifica tus rutas desde un mismo lugar.</p></div>
         <Link className="button" to={ROUTES.routeNew}>+ Crear ruta</Link>
       </div>
       <div className="route-stats" aria-label="Resumen de rutas">
-        {statistics.map(({ label, value }) => (
-          <div className="route-stat" key={label}><small>{label}</small><strong>{loading ? '—' : value}</strong></div>
-        ))}
+        {statistics.map(({ label, value }) => <div className="route-stat" key={label}><small>{label}</small><strong>{loading ? '—' : value}</strong></div>)}
       </div>
-      <div className="catalog-heading">
-        <div><p className="eyebrow">CUADERNO DE RUTAS</p><h2>Todas tus rutas</h2></div>
-        <p className="muted">Las rutas eliminadas se conservan y se pueden restaurar.</p>
+      <Search value={filters.q} onSearch={(value) => setFilter('q', value)} busy={filteringLoading} />
+      <div className="admin-dashboard-layout">
+        <CatalogFilters filters={filters} priceRange={filtered.priceRange} categories={categories} locations={locations} categoriesLoading={loading} locationsLoading={loading} onChange={setFilter} onApplyRanges={setFilters} onClear={clearFilters}>
+          <div className="admin-extra-filters">
+            <Select label="Estado" value={filters.status} placeholder="Todos los estados" options={ROUTE_STATUS_OPTIONS} onChange={(value) => setFilter('status', value)} />
+            <Select label="Disponibilidad" value={filters.isActive} placeholder="Todas" options={[{ value: 'true', label: 'Disponible' }, { value: 'false', label: 'No disponible' }]} onChange={(value) => setFilter('isActive', value)} />
+            <Select label="Borrado lógico" value={filters.deleted} options={[{ value: 'all', label: 'Todas las rutas' }, { value: 'present', label: 'Sin eliminar' }, { value: 'deleted', label: 'Eliminadas' }]} onChange={(value) => setFilter('deleted', value)} />
+          </div>
+        </CatalogFilters>
+        <div className="admin-dashboard-results">
+          <div className="shop-results-toolbar">
+            <p role="status" aria-live="polite">{filteringLoading ? 'Cargando rutas…' : <><strong>{filtered.items.length}</strong> rutas encontradas</>}</p>
+            <div className="shop-sort-controls"><Select label="Ordenar por" value={filters.sort} options={SHOP_SORT_OPTIONS} onChange={(value) => setFilter('sort', value)} /><Select label="Por página" value={filters.limit} options={[6, 12, 24, 48].map((value) => ({ value: String(value), label: String(value) }))} onChange={(value) => setFilter('limit', value)} /></div>
+          </div>
+          <ViewSwitcher value={view} options={[{ value: 'table', label: 'Tabla' }, { value: 'grid', label: 'Tarjetas' }, { value: 'list', label: 'Lista' }, { value: 'calendar', label: 'Calendario' }]} onChange={(value) => setFilter('view', value, { resetPage: false })} />
+          {error && <ErrorState message={error} onRetry={loadRoutes} />}
+          {variantCollection.error && <ErrorState message={variantCollection.error} onRetry={variantCollection.reload} />}
+          {actionError && <ErrorState message={actionError} />}
+          {filterError && <ErrorState message={filterError} action={<button className="button button-ghost" onClick={clearFilters}>Limpiar filtros</button>} />}
+          {filteringLoading ? <Skeleton rows={5} /> : !error && !filterError && (
+            view === 'calendar' ? <RouteCalendar routes={filtered.items} month={filters.month} onMonthChange={(month) => setFilter('month', month, { resetPage: false })} /> :
+            pageRows.length ? <>
+              {view === 'table' ? <><p className="table-scroll-hint">Desliza la tabla para consultar todas las columnas →</p><DataTable rows={pageRows} columns={columns} rowKey="_id" rowClassName={(route) => route.deletedAt ? 'route-row-deleted' : ''} /></> : <AdminRouteCards rows={pageRows} columns={columns} view={view} currency={filters.currency} />}
+              <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+            </> : <div className="catalog-empty"><h2>{filtered.items.length ? 'Esta página no tiene resultados' : 'No hay rutas con estos filtros'}</h2><p>Las rutas eliminadas se conservan y se pueden restaurar.</p><button type="button" className="button" onClick={filtered.items.length ? () => setPage(1) : clearFilters}>{filtered.items.length ? 'Volver a la primera página' : 'Limpiar filtros'}</button></div>
+          )}
+        </div>
       </div>
-      {error && <ErrorState message={error} onRetry={loadRoutes} />}
-      {actionError && <ErrorState message={actionError} />}
-      {loading ? <Skeleton rows={5} /> : !error && routes.length === 0 ? (
-        <div className="empty card"><h2>No hay rutas todavía</h2><p>Crea la primera ruta para empezar.</p>
-        <Link className="button" to={ROUTES.routeNew}>Crear ruta</Link></div>
-      ) : !error && (
-        <>
-          <p className="table-scroll-hint">Desliza la tabla para cambiar la dificultad, el estado y la disponibilidad →</p>
-          <DataTable rows={routes} columns={columns} rowKey="_id" rowClassName={(route) => route.deletedAt ? 'route-row-deleted' : ''} />
-        </>
-      )}
     </section>
   );
 }

@@ -11,3 +11,5 @@ export { default as useRoles } from './useRoles';
 export { default as useVariants } from './useVariants';
 export { default as useEntityCollection } from './useEntityCollection';
 export { default as useEntityRecord } from './useEntityRecord';
+export { default as useAdminRoutes } from './useAdminRoutes';
+export { default as useFilters } from './useFilters';

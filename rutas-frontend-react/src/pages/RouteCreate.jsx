@@ -1,12 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import RouteForm from '../features/routes/RouteForm';
 import ErrorState from '../components/ErrorState';
-import { useCategories, useGuides, useLocations, useRoutes, useRouteSubmission, useUsers } from '../hooks';
+import { useCategories, useGuides, useLocations, useAdminRoutes, useRouteSubmission, useUsers } from '../hooks';
 import { ROUTES } from '../routes/paths';
 
 export default function RouteCreate() {
   const navigate = useNavigate();
-  const { createRoute } = useRoutes();
+  const { createRoute } = useAdminRoutes();
   const { categories, loading: loadingCategories, error: categoriesError, reload: reloadCategories } = useCategories();
   const { locations, loading: loadingLocations, error: locationsError, reload: reloadLocations } = useLocations();
   const { guides, loading: loadingGuides, error: guidesError, reload: reloadGuides } = useGuides();
