@@ -7,7 +7,7 @@ const populate = [
 ];
 
 export const userRepository = {
-  ...createRepository(User, ["roleId","name","lastName","username","email","passwordHash","phone","url_image","slug","status","isActive"], populate),
+  ...createRepository(User, ["roleId","name","lastName","username","email","passwordHash","phone","url_image","accessibility","slug","status","isActive"], populate),
   // El hash solo se selecciona explícitamente para comprobar credenciales.
   findByEmailWithPassword: (email) => User.findOne({ email, deletedAt: null })
     .select('+passwordHash').populate(populate),

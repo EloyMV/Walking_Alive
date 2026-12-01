@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { passwordSchema } from '../utils/password.js';
 import { urlImageSchema } from '../utils/urlImage.js';
+import { accessibilityBody } from './accessibilitySchema.js';
 
 export const userBody = z.object({
   username: z.string().trim().min(3).max(50).toLowerCase().regex(/^[a-z0-9_.-]+$/).optional(),
@@ -27,6 +28,6 @@ export const loginBody = z.object({
 
 export const profileBody = userBody.pick({
   name: true, lastName: true, username: true, email: true, phone: true, url_image: true
-}).partial().refine((data) => Object.keys(data).length > 0, {
+}).partial().extend({ accessibility: accessibilityBody.optional() }).refine((data) => Object.keys(data).length > 0, {
   message: 'Debe proporcionar al menos un campo para actualizar'
 });

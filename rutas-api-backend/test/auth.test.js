@@ -123,6 +123,29 @@ test('Autenticación, perfil y permisos con HTTP y MongoDB', async (t) => {
     const adminToken = adminSession.token;
     const clientToken = clientSession.token;
 
+    await t.test('Accesibilidad propia: se guarda por cuenta, vuelve en el login y valida los ajustes', async () => {
+      const defaults = { theme: 'light', fontScale: 1, vision: 'standard' };
+      const preferences = { theme: 'dark', fontScale: 1.3, vision: 'deuteranopia' };
+      assert.deepEqual(clientSession.user.accessibility, defaults);
+      // Los documentos anteriores al campo reciben los valores por defecto sin ejecutar el seed.
+      await User.collection.updateOne({ _id: other._id }, { $unset: { accessibility: '' } });
+      assert.deepEqual((await profileService.getOwnProfile(other._id)).accessibility, defaults);
+      const changed = await request('PATCH', '/profile/me', 200, { accessibility: preferences }, clientToken);
+      assert.deepEqual(changed.accessibility, preferences);
+      assert.equal(changed.name, client.name);
+      assert.deepEqual((await request('GET', '/profile/me', 200, undefined, clientToken)).accessibility, preferences);
+      assert.deepEqual((await login('cliente@auth.test')).user.accessibility, preferences);
+      assert.deepEqual((await profileService.getOwnProfile(other._id)).accessibility, defaults);
+      assert.deepEqual((await request('GET', '/profile/me', 200, undefined, adminToken)).accessibility, defaults);
+      for (const accessibility of [null, {}, { ...preferences, theme: 'system' }, { ...preferences, fontScale: .8 },
+        { ...preferences, fontScale: 1.6 }, { ...preferences, fontScale: '1.2' }, { ...preferences, vision: 'invalid' },
+        { ...preferences, roleId: String(adminRole._id) }]) {
+        await request('PATCH', '/profile/me', 400, { accessibility }, clientToken);
+      }
+      await request('PATCH', '/profile/me', 400, { accessibility: preferences, userId: String(other._id) }, clientToken);
+      await request('PATCH', '/profile/me', 401, { accessibility: preferences });
+      assert.deepEqual((await request('PATCH', '/profile/me', 200, { accessibility: defaults }, clientToken)).accessibility, defaults);
+    });
     await t.test('Login por username, compatibilidad sin username y unicidad del nombre de usuario', async () => {
       const byUsername = await request('POST', '/auth/login', 200, { username: ' CLIENTE-AUTH ', password: 'Password123!' });
       assert.equal(byUsername.user._id, String(client._id));

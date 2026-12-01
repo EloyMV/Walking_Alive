@@ -1,6 +1,13 @@
 import mongoose from 'mongoose';
 import { imageUrlArrayField } from '../utils/urlImage.js';
 import { stripUserSecrets } from '../utils/user.js';
+import { ACCESSIBILITY_DEFAULTS, ACCESSIBILITY_THEMES, ACCESSIBILITY_VISIONS } from '../utils/accessibility.js';
+
+const accessibilitySchema = new mongoose.Schema({
+  theme: { type: String, enum: ACCESSIBILITY_THEMES, default: ACCESSIBILITY_DEFAULTS.theme, required: true },
+  fontScale: { type: Number, min: .9, max: 1.5, default: ACCESSIBILITY_DEFAULTS.fontScale, required: true },
+  vision: { type: String, enum: ACCESSIBILITY_VISIONS, default: ACCESSIBILITY_DEFAULTS.vision, required: true }
+}, { _id: false, strict: 'throw' });
 
 const userSchema = new mongoose.Schema(
   {
@@ -45,6 +52,7 @@ const userSchema = new mongoose.Schema(
       maxlength: 30
     },
     url_image: imageUrlArrayField,
+    accessibility: { type: accessibilitySchema, default: () => ({ ...ACCESSIBILITY_DEFAULTS }), required: true },
     slug: {
       type: String,
       required: true,

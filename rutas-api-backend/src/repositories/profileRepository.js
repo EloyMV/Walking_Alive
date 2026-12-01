@@ -1,6 +1,6 @@
 import { userRepository } from './userRepository.js';
 
-export const profileFields = ['name', 'lastName', 'username', 'email', 'phone', 'url_image'];
+export const profileFields = ['name', 'lastName', 'username', 'email', 'phone', 'url_image', 'accessibility'];
 
 // El perfil vive en User. Se comparte la persistencia y se limita lo que puede editar.
 export const profileRepository = {

@@ -160,8 +160,18 @@ for (const resource of resources) {
   }
 }
 
-const userProperties = Object.fromEntries(Object.entries(swaggerDocument.components.schemas.UserInput.properties)
-  .filter(([key]) => !['password', 'passwordHash'].includes(key)));
+const userProperties = {
+  ...Object.fromEntries(Object.entries(swaggerDocument.components.schemas.UserInput.properties)
+    .filter(([key]) => !['password', 'passwordHash'].includes(key))),
+  accessibility: {
+    type: 'object', additionalProperties: false, required: ['theme', 'fontScale', 'vision'],
+    properties: {
+      theme: { type: 'string', enum: ['light', 'dark'], default: 'light' },
+      fontScale: { type: 'number', minimum: .9, maximum: 1.5, default: 1 },
+      vision: { type: 'string', enum: ['standard', 'protanopia', 'deuteranopia', 'tritanopia', 'contrast'], default: 'standard' }
+    }
+  }
+};
 swaggerDocument.components.schemas.UserPublic = {
   type: 'object', properties: { ...userProperties, _id: idParameter.schema, slug: { type: 'string' }, createdAt: { type: 'string', format: 'date-time' } }
 };
@@ -193,7 +203,7 @@ swaggerDocument.paths['/profile/me'] = {
     tags: ['profile'], summary: 'Actualizar datos personales propios sin cambiar permisos',
     description: 'Disponible para cualquier rol autenticado. Solo permite actualizar el perfil del usuario del JWT.',
     requestBody: jsonBody({ type: 'object', additionalProperties: false, minProperties: 1, properties:
-      Object.fromEntries(['name', 'lastName', 'username', 'email', 'phone', 'url_image'].map((key) => [key, userProperties[key]]))
+      Object.fromEntries(['name', 'lastName', 'username', 'email', 'phone', 'url_image', 'accessibility'].map((key) => [key, userProperties[key]]))
     }),
     responses: { ...responses(200), 200: userResponse }
   }
