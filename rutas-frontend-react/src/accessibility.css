@@ -13,6 +13,12 @@
 .accessibility-heading h2 { margin: 0; font-size: 1.7rem; }
 .accessibility-panel > p { font-size: .84rem; margin: 18px 0; line-height: 1.7; }
 .accessibility-panel > .catalog-field { margin-top: 24px; }
+.dark-mode-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin-top: 24px; padding-block: 8px; color: var(--ink); font-size: .85rem; font-weight: 700; cursor: pointer; }
+.dark-mode-switch { position: relative; flex: 0 0 52px; width: 52px; height: 30px; border: 1px solid var(--muted); border-radius: 999px; background: var(--surface-alt); transition: background .2s; }
+.dark-mode-switch::before { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
+.dark-mode-toggle input:checked + .dark-mode-switch { background: var(--action); border-color: var(--action); }
+.dark-mode-toggle input:checked + .dark-mode-switch::before { transform: translateX(22px); background: var(--on-action); }
+.dark-mode-toggle input:focus-visible + .dark-mode-switch { outline: 3px solid var(--accent); outline-offset: 4px; }
 .font-controls { margin: 24px 0; padding: 0; border: 0; }
 .font-controls legend { font-weight: 700; font-size: .8rem; margin-bottom: 12px; }
 .font-controls > div { display: flex; gap: 18px; align-items: center; }

@@ -20,12 +20,12 @@ applyAccessibility(readAccessibility());
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <AccessibilityProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <AccessibilityProvider>
           <App />
-        </AuthProvider>
-        <AccessibilityPanel />
-      </AccessibilityProvider>
+          <AccessibilityPanel />
+        </AccessibilityProvider>
+      </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

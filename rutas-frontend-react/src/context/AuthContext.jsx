@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
   const logoutRequest = useRef(null);
+  const profileUpdates = useRef(Promise.resolve());
 
   useEffect(() => {
     setError('');
@@ -51,6 +52,9 @@ export function AuthProvider({ children }) {
     setLogoutError('');
     const pending = (async () => {
       try {
+        // Termina los cambios ya solicitados antes de revocar su JWT.
+        await profileUpdates.current;
+        if (getAccessToken() !== currentToken) return true;
         await authService.logout();
         if (getAccessToken() === currentToken) clearSession();
         return true;
@@ -69,11 +73,19 @@ export function AuthProvider({ children }) {
 
   const refreshProfile = useCallback(() => { setError(''); setAttempt((value) => value + 1); }, []);
 
-  const updateProfile = useCallback(async (data) => {
+  const updateProfile = useCallback((data, options = {}) => {
     const currentToken = getAccessToken();
-    const profile = await profileService.update(data);
-    if (currentToken && getAccessToken() === currentToken) setSession({ token: currentToken, profile });
-    return profile;
+    // Serializa las escrituras para que los cambios rápidos no terminen guardándose al revés.
+    const pending = profileUpdates.current.then(async () => {
+      if (!currentToken || getAccessToken() !== currentToken || options.signal?.aborted) {
+        throw new DOMException('La sesión ha cambiado.', 'AbortError');
+      }
+      const profile = await profileService.update(data, options);
+      if (getAccessToken() === currentToken) setSession({ token: currentToken, profile });
+      return profile;
+    });
+    profileUpdates.current = pending.then(() => undefined, () => undefined);
+    return pending;
   }, []);
 
   useEffect(() => {

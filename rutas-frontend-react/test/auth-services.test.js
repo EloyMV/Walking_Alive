@@ -39,6 +39,12 @@ test('Las peticiones de perfil añaden el token y conservan el contenido enviado
     assert.deepEqual(JSON.parse(calls[1].options.body), { name: 'Actualizado', url_image: [] });
     assert.equal(calls[2].options.headers.get('X-Test'), 'preserved');
     assert.equal(calls[2].options.headers.get('Authorization'), 'Bearer valid-token');
+    const controller = new AbortController();
+    const accessibility = { theme: 'dark', fontScale: 1.2, vision: 'contrast' };
+    await profileService.update({ accessibility }, { signal: controller.signal });
+    assert.equal(calls[3].options.signal, controller.signal);
+    assert.deepEqual(JSON.parse(calls[3].options.body), { accessibility });
+    assert.equal(calls[3].options.headers.get('Authorization'), 'Bearer valid-token');
   } finally { setAccessToken(null); }
 });
 

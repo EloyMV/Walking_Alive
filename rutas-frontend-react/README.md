@@ -89,9 +89,9 @@ Administración ofrece tabla, tarjetas, lista y calendario. El calendario es exc
 
 ## Accesibilidad
 
-El botón **Accesibilidad** está disponible en toda la aplicación, también en login. Abre un diálogo manejable con teclado y permite elegir modo claro, oscuro o del dispositivo; ajustar la letra entre 90 % y 150 %; y utilizar paletas para protanopia, deuteranopia, tritanopia o alto contraste. Las fotografías se conservan y los estados mantienen sus etiquetas de texto.
+El botón **Accesibilidad** está disponible en toda la aplicación, también en login. Abre un diálogo manejable con teclado y permite activar el modo oscuro con un interruptor; ajustar la letra entre 90 % y 150 %; y utilizar paletas para protanopia, deuteranopia, tritanopia o alto contraste. Las fotografías se conservan y los estados mantienen sus etiquetas de texto.
 
-`AccessibilityProvider` guarda estas preferencias en `localStorage` (`walkingalive.accessibility`), las restaura al recargar y permite restablecerlas. Si el almacenamiento no está disponible, los ajustes funcionan durante la sesión. La aplicación respeta la preferencia de movimiento reducido del dispositivo. Las pruebas cubren filtros administrativos, persistencia de parámetros de vista, rangos de precio, fechas del calendario y validación de preferencias.
+`AccessibilityProvider`, dentro de `AuthProvider`, carga los ajustes de `profile.accessibility` al iniciar sesión y los guarda automáticamente mediante `PATCH /profile/me`. El backend valida tema, tamaño de letra y paleta, y solo permite modificar los ajustes de la cuenta autenticada. Las escrituras se ordenan y terminan antes de cerrar sesión; si fallan, el panel ofrece reintentar. Los invitados tienen ajustes independientes en `localStorage` (`walkingalive.accessibility.guest`), que se recuperan al salir de la cuenta. La aplicación respeta la preferencia de movimiento reducido del dispositivo. Las pruebas cubren filtros administrativos, persistencia de parámetros de vista, rangos de precio, fechas del calendario y validación de preferencias.
 
 ## Previsión del tiempo en Details
 
