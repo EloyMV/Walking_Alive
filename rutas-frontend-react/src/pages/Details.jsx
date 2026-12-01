@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import useRoutes from '../hooks/useRoutes';
 import Carousel from '../components/Carousel';
+import RouteWeather from '../components/RouteWeather';
+import RouteRecommendations from '../components/RouteRecommendations';
+import RouteChat from '../components/RouteChat';
 import ErrorState from '../components/ErrorState';
 import Skeleton from '../components/Skeleton';
 import { ROUTES } from '../routes/paths';
@@ -42,14 +45,23 @@ export default function Details() {
           {product.locationId?.meetingPoint && <div><span>Punto de encuentro</span><strong>{product.locationId.meetingPoint}</strong></div>}
           {product.locationId?.region && <div><span>Región</span><strong>{[product.locationId.region, product.locationId.country].filter(Boolean).join(', ')}</strong></div>}
         </section>
+        <RouteWeather key={product.slug + ":" + (variant?._id || "")} product={product} variantId={variant?._id} currency={currency} />
         {product.recommendedEquipment && <section className="details-description"><h2>En tu mochila</h2><p>{product.recommendedEquipment}</p></section>}
         {product.locationId?.description && <section className="details-description"><h2>Conoce el entorno</h2><p>{product.locationId.description}</p></section>}
+        <RouteRecommendations key={product.slug + ':' + currency} product={product} currency={currency} selectedVariantId={variant?._id} onSelect={(id) => {
+          setSelection(id);
+          if (!product.variants.some((item) => item._id === id)) reload();
+          const radio = document.getElementById('variant-' + id);
+          if (radio) { radio.focus({ preventScroll: true }); radio.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+        }} />
+        <RouteChat key={product.slug + ':' + (variant?._id || '') + ':' + currency} product={product} variantId={variant?._id} variantName={variant?.name || ''} currency={currency} />
       </div>
-      <aside className="details-options" aria-label="Opciones de la experiencia">
+      <aside className="details-options" aria-label="Opciones de la experiencia" tabIndex={0}>
         <p className="eyebrow">EL CAMINO, A TU MANERA</p><h2>Elige tu experiencia</h2><p className="muted">Consulta qué incluye cada variante y encuentra la que va contigo.</p>
+        <p className="assistant-jump"><a href="#route-recommendations">¿No sabes cuál elegir? Pide una recomendación ↗</a></p>
         <fieldset className="details-variants"><legend className="visually-hidden">Variantes disponibles</legend>
           {product.variants.map((item) => <label className={'details-variant' + (variant?._id === item._id ? ' is-selected' : '')} key={item._id}>
-            <input type="radio" name="variant" value={item._id} checked={variant?._id === item._id} onChange={() => setSelection(item._id)} />
+            <input type="radio" id={"variant-" + item._id} name="variant" value={item._id} checked={variant?._id === item._id} onChange={() => setSelection(item._id)} />
             <span><strong>{item.name}</strong><small>{formatDistance(item.distanceKm ?? product.distanceKm)} · {item.difficulty ?? product.difficulty} · {formatDuration(item.durationMinutes ?? product.durationMinutes)}</small><small>{item.includesTransport ? 'Con transporte incluido' : 'Sin transporte'}</small></span><b>{formatPrice(item.price, item.currency)}</b>
           </label>)}
         </fieldset>

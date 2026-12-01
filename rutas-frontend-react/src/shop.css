@@ -165,6 +165,18 @@
 .details-price { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding-top: 20px; border-top: 1px dashed #d5ddce; }
 .details-price span { font-size: .78rem; color: var(--muted); }
 .details-price strong { font-size: 2rem; letter-spacing: -.05em; line-height: 1; }
+/* Mantiene accesibles todas las opciones de la tarjeta fija sin limitar la columna principal. */
+@media (min-width: 801px) {
+  .details-options {
+    max-height: calc(100vh - 136px);
+    max-height: calc(100dvh - 136px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
+    scrollbar-gutter: stable;
+    scroll-padding-block: 16px;
+  }
+}
 @media (min-width: 1450px) {
   .catalog-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .catalog-card-photo { height: 195px; }

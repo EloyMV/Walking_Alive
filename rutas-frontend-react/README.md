@@ -92,3 +92,19 @@ Administración ofrece tabla, tarjetas, lista y calendario. El calendario es exc
 El botón **Accesibilidad** está disponible en toda la aplicación, también en login. Abre un diálogo manejable con teclado y permite elegir modo claro, oscuro o del dispositivo; ajustar la letra entre 90 % y 150 %; y utilizar paletas para protanopia, deuteranopia, tritanopia o alto contraste. Las fotografías se conservan y los estados mantienen sus etiquetas de texto.
 
 `AccessibilityProvider` guarda estas preferencias en `localStorage` (`walkingalive.accessibility`), las restaura al recargar y permite restablecerlas. Si el almacenamiento no está disponible, los ajustes funcionan durante la sesión. La aplicación respeta la preferencia de movimiento reducido del dispositivo. Las pruebas cubren filtros administrativos, persistencia de parámetros de vista, rangos de precio, fechas del calendario y validación de preferencias.
+
+## Previsión del tiempo en Details
+
+`RouteWeather` muestra el bloque meteorológico de la ruta y de la variante seleccionada. `useWeather` cancela las consultas anteriores al cambiar la fecha, la variante o abandonar la página. `weatherService` llama únicamente al servicio público `backend-IA` con slug, fecha, variante y moneda, sin enviar el JWT.
+
+Configura `VITE_AI_API_URL` si el servicio IA se ejecuta en otra dirección; por defecto se utiliza `http://localhost:3001/api`. La clave `GROQ_API_KEY` vive solo en `backend-IA/.env`.
+
+La consulta se inicia al pulsar **Consultar previsión**. Se muestran datos reales de Open-Meteo y, cuando está disponible, un resumen de Groq. Las fechas fuera del plazo de previsión no se sustituyen por hoy; el usuario puede elegir otro día. Una respuesta antigua se retira al cambiar la selección. Los fallos meteorológicos no cierran la sesión privada.
+
+## Recomendaciones y chat de Details
+
+RouteRecommendations utiliza useRecommendations y recommendationService para consultar preferencias de nivel, presupuesto, duración y transporte. La elección devuelta por el servidor se puede aplicar con Elegir esta opción; se actualiza la variante seleccionada. Cambiar preferencias cancela la consulta y retira una recomendación anterior.
+
+RouteChat utiliza useRouteChat y chatService. Incluye preguntas sugeridas, historial, envío con Enter (Shift+Enter para otra línea) y Borrar conversación. La conversación se reinicia al cambiar de variante; una respuesta cancelada no se incorpora al nuevo contexto.
+
+Los tres servicios utilizan aiApi.js para realizar peticiones públicas a backend-IA en el puerto 3001. Recomendaciones y chat comparten useAiRequest para gestionar carga, errores y cancelación. Las consultas comienzan solo por una acción del usuario, no al abrir Details. La clave de Groq se mantiene en el servidor.
