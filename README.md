@@ -5,6 +5,7 @@ Proyecto para gestionar rutas senderistas y turísticas, con una API REST en Nod
 ## Estructura
 
 - `rutas-api-backend/`: API con Express, Mongoose, validación con Zod y documentación Swagger.
+- `backend-IA/`: servicio Express con asistentes de tiempo, recomendaciones y chat en el puerto 3001.
 - `rutas-frontend-react/`: aplicación React con Vite, React Router y formularios con React Hook Form.
 - `mongodb_rutas_json/`: ejemplos de las ocho colecciones en formato MongoDB Extended JSON.
 
@@ -71,3 +72,11 @@ Los siete modelos adicionales comparten los endpoints `GET /api/:entidad?include
 El modelo de usuario actual recibe `passwordHash`, no una contraseña en texto plano. El formulario lo solicita al crear y permite dejarlo vacío al editar para conservarlo; nunca muestra el hash guardado.
 
 Las dependencias, los archivos `.env` y las compilaciones locales quedan excluidos del repositorio. Los archivos `.env.example` documentan la configuración necesaria.
+
+## Asistente del tiempo
+
+El servicio independiente [backend-IA](backend-IA/README.md) se inicia con `npm run dev` desde esa carpeta. Necesita la API principal en el puerto 3000 y `GROQ_API_KEY` en `backend-IA/.env` para generar los resúmenes; Open-Meteo proporciona la previsión real. Sin clave de Groq se muestran los datos meteorológicos y se indica que el resumen no está disponible.
+
+Details permite consultar la fecha de salida o elegir otro día dentro del plazo de previsión. El frontend utiliza `VITE_AI_API_URL=http://localhost:3001/api` y no recibe la clave de IA. Consulta el README del nuevo servicio para la configuración y las pruebas.
+
+Details también incorpora un recomendador de variantes por nivel, presupuesto, duración y transporte, y un chat de preguntas sobre los datos públicos de la ruta. Ambos reutilizan Groq en backend-IA. Las opciones desactivadas quedan fuera del catálogo y el chat se reinicia al cambiar de variante.
