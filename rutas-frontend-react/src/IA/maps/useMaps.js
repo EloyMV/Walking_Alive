@@ -1,5 +1,5 @@
-import useAiRequest from './useAiRequest';
-import { mapsService } from '../services/mapsService.js';
+import useAiRequest from '../useAiRequest';
+import { mapsService } from './mapsService.js';
 
 export default function useMaps({ slug, variantId, currency }) {
   const request = useAiRequest();

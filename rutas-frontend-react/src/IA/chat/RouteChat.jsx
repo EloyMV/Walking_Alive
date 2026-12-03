@@ -1,6 +1,7 @@
+import './chat.css';
 import { useEffect, useRef, useState } from 'react';
-import useRouteChat from '../hooks/useRouteChat';
-import ErrorState from './ErrorState';
+import useRouteChat from './useRouteChat';
+import ErrorState from '../../components/ErrorState';
 
 const suggestions = ['¿Qué incluye esta variante?', '¿Cuánto dura y qué dificultad tiene?', '¿Dónde es el punto de encuentro?'];
 export default function RouteChat({ product, variantId, variantName, currency }) {

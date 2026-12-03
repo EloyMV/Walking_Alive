@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { weatherService } from '../services/weatherService.js';
+import { weatherService } from './weatherService.js';
 
 export default function useWeather({ slug, variantId, currency }) {
   const activeRequest = useRef(null);

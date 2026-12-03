@@ -1,8 +1,9 @@
+import './recommendations.css';
 import { useState } from 'react';
-import useRecommendations from '../hooks/useRecommendations';
-import Select from './Select';
-import ErrorState from './ErrorState';
-import { formatDistance, formatDuration, formatPrice } from '../utils/shopFormat.js';
+import useRecommendations from './useRecommendations';
+import Select from '../../components/Select';
+import ErrorState from '../../components/ErrorState';
+import { formatDistance, formatDuration, formatPrice } from '../../utils/shopFormat.js';
 
 export default function RouteRecommendations({ product, currency, selectedVariantId, onSelect }) {
   const [preferences, setPreferences] = useState({ experience: 'beginner', maxPrice: '', maxDurationMinutes: '', transport: 'any' });

@@ -1,0 +1,12 @@
+.assistant-preferences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.assistant-preferences > .button { grid-column: 1 / -1; justify-self: start; }
+.recommendation-result { padding: 22px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; margin-top: 24px; }
+.recommendation-result > .eyebrow { color: var(--accent); font-size: .65rem; }
+.recommendation-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: start; }
+.recommendation-title h3 { font-size: 1.2rem; margin: 0; }
+.recommendation-title > strong { color: var(--forest); font-size: 1.35rem; white-space: nowrap; }
+.assistant-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 20px 0; }
+.assistant-metrics dt { font-size: .7rem; color: var(--muted); margin-bottom: 4px; }
+.assistant-metrics dd { font-size: .85rem; margin: 0; font-weight: 700; overflow-wrap: break-word; }
+@media (max-width: 640px) { .assistant-preferences { grid-template-columns: 1fr; } .assistant-preferences > .button { width: 100%; } }
+@media (max-width: 420px) { .recommendation-result { padding: 16px; } }

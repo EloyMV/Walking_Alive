@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { recommendationService } from '../src/services/recommendationService.js';
-import { chatService } from '../src/services/chatService.js';
+import { recommendationService } from '../src/IA/recommendations/recommendationService.js';
+import { chatService } from '../src/IA/chat/chatService.js';
 import { setAccessToken, getAccessToken } from '../src/utils/authSession.js';
 
 test('Recomendaciones envía preferencias al backend IA, por slug y sin JWT', async (t) => {

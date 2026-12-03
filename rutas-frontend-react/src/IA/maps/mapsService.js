@@ -1,5 +1,5 @@
-import { aiRequest } from './aiApi.js';
-import { isGoogleMapsDirectionsUrl } from '../utils/maps.js';
+import { aiRequest } from '../aiApi.js';
+import { isGoogleMapsDirectionsUrl } from './maps.js';
 
 export const mapsService = {
   async guide(slug, { variantId, currency = 'EUR', travelMode = 'driving' }, options) {

@@ -93,6 +93,20 @@ El botón **Accesibilidad** está disponible en toda la aplicación, también en
 
 `AccessibilityProvider`, dentro de `AuthProvider`, carga los ajustes de `profile.accessibility` al iniciar sesión y los guarda automáticamente mediante `PATCH /profile/me`. El backend valida tema, tamaño de letra y paleta, y solo permite modificar los ajustes de la cuenta autenticada. Las escrituras se ordenan y terminan antes de cerrar sesión; si fallan, el panel ofrece reintentar. Los invitados tienen ajustes independientes en `localStorage` (`walkingalive.accessibility.guest`), que se recuperan al salir de la cuenta. La aplicación respeta la preferencia de movimiento reducido del dispositivo. Las pruebas cubren filtros administrativos, persistencia de parámetros de vista, rangos de precio, fechas del calendario y validación de preferencias.
 
+## Organización del frontend IA
+
+Los cuatro asistentes se agrupan en `src/IA`. Cada módulo contiene su componente, hook, servicio, estilos y utilidades propias. Los componentes generales (`Select`, `ErrorState`) siguen en `src/components` y las pruebas siguen en `test`.
+
+```text
+src/IA/
+├── weather/          # Tiempo: RouteWeather, useWeather, weatherService, weatherFormat y CSS
+├── recommendations/  # Recomendaciones: componente, hook, servicio y CSS
+├── chat/             # Conversación: RouteChat, useRouteChat, chatService y CSS
+├── maps/             # Ubicación: RouteMaps, RouteMap, useMaps, mapsService, utilidades y CSS
+├── aiApi.js          # Cliente HTTP compartido del backend IA
+├── useAiRequest.js   # Carga, errores y cancelación compartidos
+└── assistants.css    # Estilos comunes de los asistentes
+```
 ## Previsión del tiempo en Details
 
 `RouteWeather` muestra el bloque meteorológico de la ruta y de la variante seleccionada. `useWeather` cancela las consultas anteriores al cambiar la fecha, la variante o abandonar la página. `weatherService` llama únicamente al servicio público `backend-IA` con slug, fecha, variante y moneda, sin enviar el JWT.

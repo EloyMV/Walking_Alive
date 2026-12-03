@@ -1,8 +1,9 @@
+import './weather.css';
 import { useState } from 'react';
-import useWeather from '../hooks/useWeather';
-import ErrorState from './ErrorState';
-import { calendarDateKey } from '../utils/routeCalendar.js';
-import { formatWeatherDay, formatWeatherValue, initialWeatherDate, weatherDateRange, weatherDescription } from '../utils/weatherFormat.js';
+import useWeather from './useWeather';
+import ErrorState from '../../components/ErrorState';
+import { calendarDateKey } from '../../utils/routeCalendar.js';
+import { formatWeatherDay, formatWeatherValue, initialWeatherDate, weatherDateRange, weatherDescription } from './weatherFormat.js';
 
 export default function RouteWeather({ product, variantId, currency }) {
   const [date, setDate] = useState(() => initialWeatherDate(product.startAt));

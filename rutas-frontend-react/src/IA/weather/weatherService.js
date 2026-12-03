@@ -1,4 +1,4 @@
-import { aiRequest } from './aiApi.js';
+import { aiRequest } from '../aiApi.js';
 
 export const weatherService = {
   async getRouteWeather(slug, { date, variantId, currency = 'EUR' }, options = {}) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { routeAccess, isGoogleMapsDirectionsUrl } from '../src/utils/maps.js';
-import { mapsService } from '../src/services/mapsService.js';
+import { routeAccess, isGoogleMapsDirectionsUrl } from '../src/IA/maps/maps.js';
+import { mapsService } from '../src/IA/maps/mapsService.js';
 import { getAccessToken, setAccessToken } from '../src/utils/authSession.js';
 
 const product = { locationId: { name: 'Parque', meetingPoint: 'Entrada #1 & parking', region: 'Granada', country: 'España', latitude: 37, longitude: -3 } };

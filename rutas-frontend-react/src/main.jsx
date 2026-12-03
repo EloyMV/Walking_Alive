@@ -11,8 +11,7 @@ import './components.css';
 import './auth.css';
 import './shop.css';
 import './dashboard.css';
-import './weather.css';
-import './assistants.css';
+import './IA/assistants.css';
 import './accessibility.css';
 
 applyAccessibility(readAccessibility());

@@ -1,4 +1,4 @@
-import { aiRequest } from './aiApi.js';
+import { aiRequest } from '../aiApi.js';
 
 export const chatService = {
   async ask(slug, { message, history, variantId, currency = 'EUR' }, options) {

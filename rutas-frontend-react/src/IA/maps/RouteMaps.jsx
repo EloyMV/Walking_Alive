@@ -1,8 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
-import useMaps from '../hooks/useMaps';
-import { routeAccess, TRAVEL_MODES } from '../utils/maps.js';
-import Select from './Select';
-import ErrorState from './ErrorState';
+import useMaps from './useMaps';
+import { routeAccess, TRAVEL_MODES } from './maps.js';
+import Select from '../../components/Select';
+import ErrorState from '../../components/ErrorState';
 import './RouteMaps.css';
 
 const RouteMap = lazy(() => import('./RouteMap'));

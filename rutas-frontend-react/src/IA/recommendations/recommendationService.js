@@ -1,4 +1,4 @@
-import { aiRequest } from './aiApi.js';
+import { aiRequest } from '../aiApi.js';
 
 export const recommendationService = {
   async recommend(slug, preferences, currency = 'EUR', options) {

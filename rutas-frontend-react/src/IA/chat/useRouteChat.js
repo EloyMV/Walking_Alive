@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import useAiRequest from './useAiRequest';
-import { chatService } from '../services/chatService.js';
+import useAiRequest from '../useAiRequest';
+import { chatService } from './chatService.js';
 
 export default function useRouteChat({ slug, variantId, currency }) {
   const request = useAiRequest();

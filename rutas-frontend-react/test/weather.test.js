@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { weatherService } from '../src/services/weatherService.js';
+import { weatherService } from '../src/IA/weather/weatherService.js';
 import { setAccessToken, getAccessToken } from '../src/utils/authSession.js';
-import { initialWeatherDate, weatherDateRange, formatWeatherValue, weatherDescription } from '../src/utils/weatherFormat.js';
+import { initialWeatherDate, weatherDateRange, formatWeatherValue, weatherDescription } from '../src/IA/weather/weatherFormat.js';
 
 test('El tiempo usa el backend IA por slug sin enviar el JWT de la sesión', async (t) => {
   let call;

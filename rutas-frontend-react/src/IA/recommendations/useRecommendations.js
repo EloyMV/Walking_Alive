@@ -1,5 +1,5 @@
-import useAiRequest from './useAiRequest';
-import { recommendationService } from '../services/recommendationService.js';
+import useAiRequest from '../useAiRequest';
+import { recommendationService } from './recommendationService.js';
 
 export default function useRecommendations({ slug, currency }) {
   const request = useAiRequest();
