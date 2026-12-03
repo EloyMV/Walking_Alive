@@ -24,6 +24,7 @@ const limiter = (limit) => rateLimit({
 export function createApp({ config = readConfig(), fetchImpl = fetch, service, assistantServices, now } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', config.trustProxy ?? 'loopback');
   app.use(helmet());
   app.use(cors({ origin: config.origins, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'] }));
   app.use(express.json({ limit: '64kb' }));

@@ -123,6 +123,11 @@ test('Autenticación, perfil y permisos con HTTP y MongoDB', async (t) => {
     const adminToken = adminSession.token;
     const clientToken = clientSession.token;
 
+    await t.test('La salud pública confirma que la API está conectada a MongoDB sin exponer configuración', async () => {
+      const response = await fetch(base.replace(/\/api$/, '') + '/health');
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), { status: 'ok', service: 'walkingalive-api' });
+    });
     await t.test('Accesibilidad propia: se guarda por cuenta, vuelve en el login y valida los ajustes', async () => {
       const defaults = { theme: 'light', fontScale: 1, vision: 'standard' };
       const preferences = { theme: 'dark', fontScale: 1.3, vision: 'deuteranopia' };

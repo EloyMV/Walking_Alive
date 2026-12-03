@@ -219,3 +219,6 @@ npm run seed:add-routes
 ```
 
 El script es idempotente: repetirlo no duplica rutas ni variantes ni restaura registros eliminados. `npm run seed -- --dry-run` valida el seed completo sin modificar datos; el seed normal mantiene su comportamiento de regeneración completa.
+## API Gateway
+
+El frontend usa el gateway en `http://localhost:3002/api`, que reenvía las peticiones a esta API en el puerto 3000. Las rutas, los middlewares de autenticación/autorización y la revocación de JWT siguen en este servicio. `GET /health` devuelve 200 si MongoDB está conectado y 503 si no lo está. Swagger se puede consultar desde `http://localhost:3002/docs/`; su URL de servidor `/api` utiliza el mismo origen desde el que se abre la documentación.

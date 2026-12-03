@@ -19,6 +19,7 @@ Configuración:
 | --- | --- | --- |
 | PORT | 3001 | Puerto independiente |
 | HOST | 127.0.0.1 | Interfaz de escucha local |
+| TRUST_PROXY | loopback | Proxy local autorizado para resolver la IP del cliente; usa la IP/subred concreta si el gateway está en otro host |
 | CORS_ORIGINS | http://localhost:4200,http://127.0.0.1:4200 | Orígenes del frontend, separados por comas |
 | CATALOG_API_URL | http://localhost:3000/api | Catálogo público existente |
 | GROQ_API_KEY | Vacía | Clave de Groq |
@@ -79,7 +80,7 @@ El endpoint permite 20 peticiones por IP cada 15 minutos. El estado y la caché 
 
 Details incorpora RouteWeather, useWeather y weatherService. El usuario elige el día y pulsa Consultar previsión. Cambiar fecha o variante cancela la consulta anterior y retira su resultado. No se realizan llamadas a IA automáticamente al abrir Details.
 
-VITE_AI_API_URL apunta por defecto a http://localhost:3001/api. Las peticiones son públicas y no llevan el JWT de la sesión administrativa.
+El frontend llama al API Gateway en `http://localhost:3002/api/ai`. El gateway retira el prefijo `/ai` y reenvía la petición a este servicio en el puerto 3001. Las peticiones son públicas y no llevan el JWT de la sesión administrativa. Solo se configura `VITE_API_URL` en el frontend.
 
 ## Verificación
 
@@ -152,3 +153,5 @@ El agente reutiliza Groq y `catalogAgent`, con el prompt `mapsPrompt.js` y la he
 La respuesta incluye `destination`, `mapsUrl` y `analysis`. El enlace de indicaciones se construye en el servidor con el punto de encuentro o, si no consta, las coordenadas del destino. Usa [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started), sin clave adicional y sin enviar la ubicación del usuario. Si Groq no está configurado o falla, se conserva el destino y el enlace, con `analysis.status=unavailable`. Una ruta no disponible devuelve 404; si no tiene ubicación publicada devuelve `status=unavailable`.
 
 El frontend representa el destino con Leaflet 1.9.4 y teselas de OpenStreetMap con atribución visible. Las coordenadas de la ubicación son una referencia del destino, no necesariamente el punto de encuentro exacto. El mapa se carga solo al desplegar «Cómo llegar»; el resumen de IA requiere pulsar el botón de consulta.
+
+El gateway sobrescribe las cabeceras de IP del cliente y este servicio confía solo en los proxies configurados en `TRUST_PROXY`. Así, los límites del tiempo y de los demás asistentes siguen aplicándose al cliente. La consulta del catálogo continúa siendo interna y directa mediante `CATALOG_API_URL`, sin pasar por el gateway.

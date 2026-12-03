@@ -68,7 +68,7 @@ const responses = (status) => ({
 export const swaggerDocument = {
   openapi: '3.0.0',
   info: { title: 'Rutas API', version: '1.0.0', description: 'Gestión de rutas y entidades relacionadas' },
-  servers: [{ url: 'http://localhost:3000/api', description: 'Servidor local' }],
+  servers: [{ url: '/api', description: 'API en el origen actual, incluido el gateway' }],
   paths: {},
   security: [{ bearerAuth: [] }],
   components: {
