@@ -14,7 +14,7 @@ test('Recomendaciones envía preferencias al backend IA, por slug y sin JWT', as
   try {
     const preferences = { experience: 'beginner', transport: 'any', maxPrice: '0' };
     await recommendationService.recommend('ruta/con espacios', preferences, 'EUR');
-    assert.equal(call.url, 'http://localhost:3001/api/recommendations/ruta%2Fcon%20espacios');
+    assert.equal(call.url, 'http://localhost:3002/api/ai/recommendations/ruta%2Fcon%20espacios');
     assert.deepEqual(JSON.parse(call.settings.body), { currency: 'EUR', preferences });
     assert.equal(call.settings.headers.Authorization, undefined);
   } finally { setAccessToken(null); }
@@ -30,7 +30,7 @@ test('El chat envía la pregunta, el historial y la variante actual sin exponer 
   try {
     const history = [{ role: 'user', content: '¿Cuál?' }, { role: 'assistant', content: 'La corta' }];
     await chatService.ask('ruta', { message: '¿Incluye transporte?', history, variantId: 'current', currency: 'USD' });
-    assert.equal(call.url, 'http://localhost:3001/api/chat/ruta');
+    assert.equal(call.url, 'http://localhost:3002/api/ai/chat/ruta');
     assert.deepEqual(JSON.parse(call.settings.body), { message: '¿Incluye transporte?', history, variantId: 'current', currency: 'USD' });
     assert.equal(call.settings.headers.Authorization, undefined);
   } finally { setAccessToken(null); }

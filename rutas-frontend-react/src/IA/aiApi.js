@@ -1,4 +1,4 @@
-const AI_API_URL = (import.meta.env?.VITE_AI_API_URL || 'http://localhost:3001/api').replace(/\/$/, '');
+import { AI_API_URL } from '../config/api.js';
 
 // Los asistentes son públicos: este cliente no utiliza el interceptor de sesión.
 export async function aiRequest(path, body, { signal, errorMessage = 'No se pudo consultar al asistente. Inténtalo de nuevo en unos instantes.' } = {}) {

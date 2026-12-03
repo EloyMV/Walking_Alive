@@ -10,7 +10,7 @@ test('El tiempo usa el backend IA por slug sin enviar el JWT de la sesión', asy
   setAccessToken('private-token');
   try {
     await weatherService.getRouteWeather('ruta/con espacios', { date: '2026-11-27', variantId: 'variant', currency: 'USD' });
-    assert.equal(call.url, 'http://localhost:3001/api/weather/ruta%2Fcon%20espacios');
+    assert.equal(call.url, 'http://localhost:3002/api/ai/weather/ruta%2Fcon%20espacios');
     assert.equal(call.settings.method, 'POST');
     assert.equal(call.settings.headers.Authorization, undefined);
     assert.deepEqual(JSON.parse(call.settings.body), { date: '2026-11-27', variantId: 'variant', currency: 'USD' });

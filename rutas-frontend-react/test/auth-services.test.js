@@ -1,3 +1,5 @@
+import { API_URL, AI_API_URL } from '../src/config/api.js';
+import { chatService } from '../src/IA/chat/chatService.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { request } from '../src/services/api.js';
@@ -136,5 +138,24 @@ test('El interceptor respeta Headers y evita enviar credenciales antiguas o anó
     assert.equal(calls[1].headers.get('Authorization'), null);
     assert.equal(headers.get('Authorization'), 'Bearer obsolete');
     assert.equal('authenticated' in calls[1], false);
+  } finally { setAccessToken(null); }
+});
+
+test('La API privada y los asistentes comparten gateway y separan sus credenciales', async t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push({ url, options });
+    return Response.json({ answer: 'Respuesta pública.' });
+  });
+  setAccessToken('session-private');
+  try {
+    await profileService.get();
+    await chatService.ask('ruta', { message: 'Hola', history: [] });
+    assert.equal(API_URL, 'http://localhost:3002/api');
+    assert.equal(AI_API_URL, API_URL + '/ai');
+    assert.equal(calls[0].url, API_URL + '/profile/me');
+    assert.equal(calls[1].url, AI_API_URL + '/chat/ruta');
+    assert.equal(new Headers(calls[0].options.headers).get('Authorization'), 'Bearer session-private');
+    assert.equal(new Headers(calls[1].options.headers).has('Authorization'), false);
   } finally { setAccessToken(null); }
 });

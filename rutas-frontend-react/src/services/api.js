@@ -1,6 +1,6 @@
 import { bearerTokenInterceptor } from '../interceptors/bearerTokenInterceptor.js';
 
-const API_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:3000/api').replace(/\/$/, '');
+import { API_URL } from '../config/api.js';
 
 export async function request(path, options = {}) {
   const intercepted = bearerTokenInterceptor.request(options);

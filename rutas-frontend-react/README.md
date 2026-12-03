@@ -3,8 +3,8 @@
 Frontend React + Vite conectado a la API REST de rutas.
 
 ## Requisitos
-- Node.js 18+
-- API ejecutándose en `http://localhost:3000`
+- Node.js compatible con la versión instalada de Vite y Node.js 20.11 o superior para el gateway.
+- API Gateway ejecutándose en `http://localhost:3002`, con la API principal en el puerto 3000 y el backend IA en el 3001.
 
 ## Instalación
 
@@ -21,7 +21,7 @@ La aplicación queda disponible en `http://localhost:4200`.
 Por defecto:
 
 ```env
-VITE_API_URL=http://localhost:3000/api
+VITE_API_URL=http://localhost:3002/api
 ```
 
 ## Estructura
@@ -111,7 +111,7 @@ src/IA/
 
 `RouteWeather` muestra el bloque meteorológico de la ruta y de la variante seleccionada. `useWeather` cancela las consultas anteriores al cambiar la fecha, la variante o abandonar la página. `weatherService` llama únicamente al servicio público `backend-IA` con slug, fecha, variante y moneda, sin enviar el JWT.
 
-Configura `VITE_AI_API_URL` si el servicio IA se ejecuta en otra dirección; por defecto se utiliza `http://localhost:3001/api`. La clave `GROQ_API_KEY` vive solo en `backend-IA/.env`.
+La dirección se configura una sola vez con `VITE_API_URL` (por defecto `http://localhost:3002/api`). `src/config/api.js` deriva la ruta de IA añadiendo `/ai`; ya no se utiliza `VITE_AI_API_URL`. La clave `GROQ_API_KEY` vive solo en `backend-IA/.env`.
 
 La consulta se inicia al pulsar **Consultar previsión**. Se muestran datos reales de Open-Meteo y, cuando está disponible, un resumen de Groq. Las fechas fuera del plazo de previsión no se sustituyen por hoy; el usuario puede elegir otro día. Una respuesta antigua se retira al cambiar la selección. Los fallos meteorológicos no cierran la sesión privada.
 
@@ -121,12 +121,12 @@ RouteRecommendations utiliza useRecommendations y recommendationService para con
 
 RouteChat utiliza useRouteChat y chatService. Incluye preguntas sugeridas, historial, envío con Enter (Shift+Enter para otra línea) y Borrar conversación. La conversación se reinicia al cambiar de variante; una respuesta cancelada no se incorpora al nuevo contexto.
 
-Los servicios de asistentes utilizan aiApi.js para realizar peticiones públicas a backend-IA en el puerto 3001. Recomendaciones y chat comparten useAiRequest para gestionar carga, errores y cancelación. Las consultas comienzan solo por una acción del usuario, no al abrir Details. La clave de Groq se mantiene en el servidor.
+Los servicios de asistentes utilizan aiApi.js para realizar peticiones públicas al gateway en `/api/ai`, que las reenvía a backend-IA. Recomendaciones y chat comparten useAiRequest para gestionar carga, errores y cancelación. Las consultas comienzan solo por una acción del usuario, no al abrir Details. La clave de Groq se mantiene en el servidor.
 
 ## Cómo llegar: Leaflet y Google Maps
 
 `RouteMaps` añade un desplegable compacto debajo de los datos de ubicación de Details. `RouteMap` y Leaflet se cargan de forma diferida al abrirlo, con un marcador de la ubicación, controles de zoom y atribución de OpenStreetMap. La rueda sigue desplazando la página, sin cambiar el zoom del mapa. El mapa no dibuja el recorrido de senderismo.
 
-`useMaps` y `mapsService` consultan `POST /api/maps/:slug` mediante el cliente público de IA, sin JWT. El visitante elige coche, a pie, bicicleta o transporte público y puede pedir un breve resumen de llegada. El enlace «Cómo llegar en Google Maps» funciona también sin IA y no necesita una clave de Google Maps. No se pide ni envía la ubicación del visitante; Google Maps permite elegir el origen al abrir las indicaciones.
+`useMaps` y `mapsService` consultan `POST /api/ai/maps/:slug` a través del gateway mediante el cliente público de IA, sin JWT. El visitante elige coche, a pie, bicicleta o transporte público y puede pedir un breve resumen de llegada. El enlace «Cómo llegar en Google Maps» funciona también sin IA y no necesita una clave de Google Maps. No se pide ni envía la ubicación del visitante; Google Maps permite elegir el origen al abrir las indicaciones.
 
 Cambiar de variante o modo, cerrar el bloque o abandonar Details cancela las respuestas pendientes. Si faltan coordenadas se conserva la búsqueda por dirección y no se inventa un marcador. Si falla el proveedor de IA o las teselas, el enlace al destino sigue disponible. El bloque respeta el tema y las paletas de accesibilidad; la cartografía conserva sus colores originales.
