@@ -23,3 +23,8 @@ export const chatBody = z.object({
   currency, variantId: id.optional(),
   message: z.string().trim().min(1).max(1000), history
 }).strict();
+
+export const mapsBody = z.object({
+  currency, variantId: id.optional(),
+  travelMode: z.enum(['driving', 'walking', 'bicycling', 'transit']).default('driving')
+}).strict();

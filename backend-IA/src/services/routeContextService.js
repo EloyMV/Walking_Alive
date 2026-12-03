@@ -29,7 +29,10 @@ export async function loadRouteContext(catalog, slug, currency, variantId) {
     route: {
       slug, title: text(route.title, 200), description: text(route.description, 4000),
       destination: text(place?.name || route.location, 200),
-      region: text(place?.region, 150), country: text(place?.country, 100),
+      city: text(place?.city, 100), region: text(place?.region, 150), country: text(place?.country, 100),
+      coordinates: typeof place?.latitude === 'number' && Number.isFinite(place.latitude) && Math.abs(place.latitude) <= 90 &&
+        typeof place?.longitude === 'number' && Number.isFinite(place.longitude) && Math.abs(place.longitude) <= 180
+        ? { latitude: place.latitude, longitude: place.longitude } : null,
       meetingPoint: text(place?.meetingPoint, 1000), startAt: text(route.startAt, 50) || null,
       minParticipants: number(route.minParticipants), maxParticipants: number(route.maxParticipants),
       recommendedEquipment: text(route.recommendedEquipment, 1500)

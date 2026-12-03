@@ -1,4 +1,4 @@
-import { assistantParams, recommendationBody, chatBody } from '../validators/assistantSchemas.js';
+import { assistantParams, recommendationBody, chatBody, mapsBody } from '../validators/assistantSchemas.js';
 import { AppError } from '../utils/appError.js';
 
 function controller(schema, execute) {
@@ -13,3 +13,5 @@ function controller(schema, execute) {
 }
 export const createRecommendationController = (service) => controller(recommendationBody, (slug, body) => service.recommend(slug, body));
 export const createChatController = (service) => controller(chatBody, (slug, body) => service.ask(slug, body));
+
+export const createMapsController = (service) => controller(mapsBody, (slug, body) => service.guide(slug, body));

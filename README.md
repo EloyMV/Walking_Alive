@@ -5,7 +5,7 @@ Proyecto para gestionar rutas senderistas y turísticas, con una API REST en Nod
 ## Estructura
 
 - `rutas-api-backend/`: API con Express, Mongoose, validación con Zod y documentación Swagger.
-- `backend-IA/`: servicio Express con asistentes de tiempo, recomendaciones y chat en el puerto 3001.
+- `backend-IA/`: servicio Express con asistentes de tiempo, recomendaciones, chat y acceso a la ruta en el puerto 3001.
 - `rutas-frontend-react/`: aplicación React con Vite, React Router y formularios con React Hook Form.
 - `mongodb_rutas_json/`: ejemplos de las ocho colecciones en formato MongoDB Extended JSON.
 
@@ -80,3 +80,5 @@ El servicio independiente [backend-IA](backend-IA/README.md) se inicia con `npm 
 Details permite consultar la fecha de salida o elegir otro día dentro del plazo de previsión. El frontend utiliza `VITE_AI_API_URL=http://localhost:3001/api` y no recibe la clave de IA. Consulta el README del nuevo servicio para la configuración y las pruebas.
 
 Details también incorpora un recomendador de variantes por nivel, presupuesto, duración y transporte, y un chat de preguntas sobre los datos públicos de la ruta. Ambos reutilizan Groq en backend-IA. Las opciones desactivadas quedan fuera del catálogo y el chat se reinicia al cambiar de variante.
+
+El desplegable «Cómo llegar» incorpora un mapa Leaflet de OpenStreetMap y un cuarto asistente para preparar la llegada. El enlace de Google Maps abre las indicaciones al destino o punto de encuentro publicado, sin clave adicional. El mapa se carga al desplegarlo y la IA solo se consulta al pulsar su botón.

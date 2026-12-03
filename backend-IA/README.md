@@ -1,6 +1,6 @@
 # WalkingAlive · Backend IA
 
-Servicio Express independiente en el puerto **3001** con tres asistentes de Details: tiempo, recomendaciones y preguntas sobre la ruta. Reutilizan **Groq** y el catálogo público; el tiempo consulta además **Open-Meteo**. No tiene base de datos propia.
+Servicio Express independiente en el puerto **3001** con cuatro asistentes de Details: tiempo, recomendaciones, preguntas y acceso a la ruta. Reutilizan **Groq** y el catálogo público; el tiempo consulta además **Open-Meteo**. No tiene base de datos propia.
 
 ## Arranque
 
@@ -137,8 +137,18 @@ La respuesta contiene answer, variantId y routeSlug. El frontend muestra el text
 
 Ambos reutilizan GROQ_API_KEY, GROQ_MODEL y la conexión existente; no necesitan nuevas claves ni dependencias. Sin clave devuelven 503 y AI_NOT_CONFIGURED, sin simular respuestas. Un resultado de IA inválido devuelve 502; una variante que no pertenece al catálogo público devuelve 404.
 
-Recomendaciones y chat comparten un límite de 30 consultas por IP cada 15 minutos. El tiempo conserva su límite independiente de 20. El JSON se limita a 64 KiB para admitir el historial y se valida antes de llamar a los servicios. Ningún asistente recibe el JWT administrativo.
+Recomendaciones, chat y Maps comparten un límite de 30 consultas por IP cada 15 minutos. El tiempo conserva su límite independiente de 20. El JSON se limita a 64 KiB para admitir el historial y se valida antes de llamar a los servicios. Ningún asistente recibe el JWT administrativo.
 
 La ejecución de herramientas de recomendaciones y chat se comparte en catalogAgent.js; cada asistente mantiene su propio prompt y service. Solo se permite una llamada de lectura sin argumentos y una segunda ronda para responder. El modelo no puede cambiar el slug, la moneda ni ejecutar herramientas distintas.
 
 Las pruebas cubren aislamiento de datos, validación de historial, precio exacto, preferencias combinadas, IDs inventados, argumentos de herramientas, errores y límites. También se han comprobado una recomendación y una pregunta con Groq real.
+
+## Mapa y asistente de acceso
+
+`POST /api/maps/:slug` admite `{ "currency": "EUR", "variantId": "aaaaaaaaaaaaaaaaaaaaaaaa", "travelMode": "driving" }`. La variante es opcional; `travelMode` acepta `driving`, `walking`, `bicycling` o `transit`. No se admiten destinos, coordenadas ni orígenes proporcionados por el cliente: se recuperan del catálogo público de la ruta.
+
+El agente reutiliza Groq y `catalogAgent`, con el prompt `mapsPrompt.js` y la herramienta de lectura `get_route_access`. El contexto contiene únicamente la ubicación publicada, el punto de encuentro, el modo elegido y el transporte de la variante seleccionada. No tiene acceso a tráfico, horarios, itinerarios ni a Google Routes/Places; no genera un trazado GPS.
+
+La respuesta incluye `destination`, `mapsUrl` y `analysis`. El enlace de indicaciones se construye en el servidor con el punto de encuentro o, si no consta, las coordenadas del destino. Usa [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started), sin clave adicional y sin enviar la ubicación del usuario. Si Groq no está configurado o falla, se conserva el destino y el enlace, con `analysis.status=unavailable`. Una ruta no disponible devuelve 404; si no tiene ubicación publicada devuelve `status=unavailable`.
+
+El frontend representa el destino con Leaflet 1.9.4 y teselas de OpenStreetMap con atribución visible. Las coordenadas de la ubicación son una referencia del destino, no necesariamente el punto de encuentro exacto. El mapa se carga solo al desplegar «Cómo llegar»; el resumen de IA requiere pulsar el botón de consulta.

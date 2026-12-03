@@ -12,6 +12,7 @@ import { createWeatherRoutes } from './routes/weatherRoutes.js';
 import { createCatalogAgent } from './services/catalogAgent.js';
 import { createRecommendationService } from './services/recommendationService.js';
 import { createChatService } from './services/chatService.js';
+import { createMapsService } from './services/mapsService.js';
 import { createAssistantRoutes } from './routes/assistantRoutes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { AppError } from './utils/appError.js';
@@ -28,7 +29,7 @@ export function createApp({ config = readConfig(), fetchImpl = fetch, service, a
   app.use(express.json({ limit: '64kb' }));
   app.get('/health', (req, res) => res.json({
     status: 'ok', service: 'walkingalive-ai', aiConfigured: Boolean(config.groqApiKey),
-    assistants: ['weather', 'recommendations', 'chat']
+    assistants: ['weather', 'recommendations', 'chat', 'maps']
   }));
   const catalog = createCatalogRepository(config, fetchImpl);
   const groq = createGroqRepository(config, fetchImpl);
@@ -38,9 +39,11 @@ export function createApp({ config = readConfig(), fetchImpl = fetch, service, a
     agent: createWeatherAgent(groq), aiEnabled, now
   });
   const agent = createCatalogAgent(groq);
-  const assistants = assistantServices || {
+  const assistants = {
     recommendations: createRecommendationService({ catalog, agent, aiEnabled }),
-    chat: createChatService({ catalog, agent, aiEnabled })
+    chat: createChatService({ catalog, agent, aiEnabled }),
+    maps: createMapsService({ catalog, agent, aiEnabled }),
+    ...assistantServices
   };
   app.use('/api/weather', limiter(20), createWeatherRoutes(weatherService));
   app.use('/api', limiter(30), createAssistantRoutes(assistants));
