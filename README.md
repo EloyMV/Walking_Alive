@@ -4,6 +4,7 @@ Proyecto para gestionar rutas senderistas y turísticas, con una API REST en Nod
 
 ## Estructura
 
+- `api-gateway/`: punto de entrada Express en el puerto 3002 para la API principal y los asistentes IA.
 - `rutas-api-backend/`: API con Express, Mongoose, validación con Zod y documentación Swagger.
 - `backend-IA/`: servicio Express con asistentes de tiempo, recomendaciones, chat y acceso a la ruta en el puerto 3001.
 - `rutas-frontend-react/`: aplicación React con Vite, React Router y formularios con React Hook Form.
@@ -24,6 +25,17 @@ npm run dev
 
 Configura `MONGODB_URI` en `.env`. La API se ejecuta por defecto en `http://localhost:3000` y Swagger está disponible en `http://localhost:3000/docs`.
 
+### API Gateway
+
+Arranca también `backend-IA` con `npm run dev` desde su carpeta. Después inicia el punto de entrada común en otra terminal:
+
+```powershell
+cd api-gateway
+npm install
+npm run dev
+```
+
+El gateway escucha en `http://localhost:3002`: `/api/*` se dirige a la API principal y `/api/ai/*` al backend IA. Swagger está disponible en `http://localhost:3002/docs/` y `GET /health/ready` comprueba ambos servicios. Consulta [api-gateway/README.md](api-gateway/README.md) para personalizar su configuración.
 ### Frontend
 
 En otra terminal:
@@ -35,7 +47,7 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-La aplicación está disponible en `http://localhost:4200`. La variable `VITE_API_URL` apunta por defecto a `http://localhost:3000/api`.
+La aplicación está disponible en `http://localhost:4200`. La única variable de API, `VITE_API_URL`, apunta por defecto al gateway en `http://localhost:3002/api`. La API principal y el backend IA deben estar iniciados.
 
 Para generar la versión de producción: `npm run build` desde la carpeta del frontend.
 
@@ -77,7 +89,7 @@ Las dependencias, los archivos `.env` y las compilaciones locales quedan excluid
 
 El servicio independiente [backend-IA](backend-IA/README.md) se inicia con `npm run dev` desde esa carpeta. Necesita la API principal en el puerto 3000 y `GROQ_API_KEY` en `backend-IA/.env` para generar los resúmenes; Open-Meteo proporciona la previsión real. Sin clave de Groq se muestran los datos meteorológicos y se indica que el resumen no está disponible.
 
-Details permite consultar la fecha de salida o elegir otro día dentro del plazo de previsión. El frontend utiliza `VITE_AI_API_URL=http://localhost:3001/api` y no recibe la clave de IA. Consulta el README del nuevo servicio para la configuración y las pruebas.
+Details permite consultar la fecha de salida o elegir otro día dentro del plazo de previsión. El frontend accede a los asistentes mediante el gateway en `http://localhost:3002/api/ai` y no recibe la clave de IA. Consulta el README del nuevo servicio para la configuración y las pruebas.
 
 Details también incorpora un recomendador de variantes por nivel, presupuesto, duración y transporte, y un chat de preguntas sobre los datos públicos de la ruta. Ambos reutilizan Groq en backend-IA. Las opciones desactivadas quedan fuera del catálogo y el chat se reinicia al cambiar de variante.
 
