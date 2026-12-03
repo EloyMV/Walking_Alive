@@ -3,6 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import useRoutes from '../hooks/useRoutes';
 import Carousel from '../components/Carousel';
 import RouteWeather from '../components/RouteWeather';
+import RouteMaps from '../components/RouteMaps';
 import RouteRecommendations from '../components/RouteRecommendations';
 import RouteChat from '../components/RouteChat';
 import ErrorState from '../components/ErrorState';
@@ -45,6 +46,7 @@ export default function Details() {
           {product.locationId?.meetingPoint && <div><span>Punto de encuentro</span><strong>{product.locationId.meetingPoint}</strong></div>}
           {product.locationId?.region && <div><span>Región</span><strong>{[product.locationId.region, product.locationId.country].filter(Boolean).join(', ')}</strong></div>}
         </section>
+        <RouteMaps key={product.slug} product={product} variantId={variant?._id} currency={currency} />
         <RouteWeather key={product.slug + ":" + (variant?._id || "")} product={product} variantId={variant?._id} currency={currency} />
         {product.recommendedEquipment && <section className="details-description"><h2>En tu mochila</h2><p>{product.recommendedEquipment}</p></section>}
         {product.locationId?.description && <section className="details-description"><h2>Conoce el entorno</h2><p>{product.locationId.description}</p></section>}
