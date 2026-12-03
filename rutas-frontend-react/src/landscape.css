@@ -1,0 +1,79 @@
+/* A quiet landscape behind every page. All movement stays in CSS. */
+:root {
+  --landscape-sky: #edf2e8;
+  --landscape-far: #d7e1d1;
+  --landscape-middle: #c5d4bd;
+  --landscape-near: #b7caaa;
+  --landscape-meadow: #adc19d;
+  --landscape-snow: #faf9ef;
+  --landscape-water: #a4c7c1;
+  --landscape-water-deep: #7fada6;
+  --landscape-ripple: #f2faf2;
+  --landscape-tree: #6d8b68;
+  --landscape-tree-trunk: #536e51;
+  --landscape-trail: #e8cfaa;
+  --landscape-trail-edge: #c5aa81;
+  --landscape-sun: #dba365;
+  --landscape-cloud: #fffef9;
+  --landscape-contour: #a0b294;
+}
+#root { position: relative; isolation: isolate; min-height: 100vh; }
+.walking-landscape { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; user-select: none; background: var(--cream); }
+.walking-landscape-art { display: block; width: 100%; height: 100%; opacity: .8; }
+/* Opaque reading area in the centre; the scenery opens up at the edges. */
+.walking-landscape-veil { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--cream) 33%, var(--cream) 67%, transparent), linear-gradient(180deg, transparent 10%, color-mix(in srgb, var(--cream) 25%, transparent) 100%); }
+.app-shell, html[data-theme="dark"] .app-shell { background-color: transparent; background-image: none; }
+.auth-page, html[data-theme="dark"] .auth-page { background: transparent; }
+.landscape-cloud { animation: landscape-drift 32s ease-in-out infinite alternate; }
+.landscape-cloud-two { animation-duration: 43s; animation-delay: -18s; }
+.landscape-river { animation: landscape-flow 7s linear infinite; }
+.landscape-birds { animation: landscape-drift 21s ease-in-out infinite alternate-reverse; }
+.landscape-grass { transform-box: fill-box; transform-origin: bottom center; animation: landscape-sway 5s ease-in-out infinite alternate; }
+.landscape-hiker { offset-path: path('M1386 541c-12 64-139 89-99 139s197 52 161 125-272 109-238 195'); offset-rotate: 0deg; offset-anchor: 0px 0px; offset-distance: 30%; animation: landscape-walk 110s linear infinite; }
+.landscape-hiker-0 { animation-delay: -32s; }
+.landscape-hiker-1 { animation-delay: -37s; offset-distance: 36%; }
+.landscape-hiker-2 { animation-delay: -84s; offset-distance: 76%; }
+.landscape-hiker-step { animation: landscape-step .9s ease-in-out infinite alternate; }
+.landscape-hiker-1 .landscape-hiker-step { animation-delay: -.4s; }
+.walking-landscape[data-paused="true"] * { animation-play-state: paused; }
+.landscape-motion-toggle { position: fixed; left: 20px; bottom: 20px; z-index: 20; display: grid; place-items: center; width: 38px; height: 38px; padding: 8px; border: 1px solid var(--border); border-radius: 50%; color: var(--forest); background: var(--surface); box-shadow: 0 3px 14px #173b2e0d; cursor: pointer; }
+.landscape-motion-toggle svg { display: block; width: 100%; height: 100%; }
+.landscape-motion-toggle:hover { border-color: var(--forest); background: var(--surface-alt); }
+@keyframes landscape-drift { from { transform: translateX(-16px); } to { transform: translateX(24px); } }
+@keyframes landscape-flow { to { stroke-dashoffset: -84; } }
+@keyframes landscape-sway { from { transform: skewX(-5deg); } to { transform: skewX(5deg); } }
+@keyframes landscape-walk { 0% { offset-distance: 0%; opacity: 0; } 5% { opacity: 1; } 95% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes landscape-step { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+html[data-theme="dark"] {
+  --landscape-sky: #182920;
+  --landscape-far: #263d30;
+  --landscape-middle: #294734;
+  --landscape-near: #2e503a;
+  --landscape-meadow: #34593e;
+  --landscape-snow: #819788;
+  --landscape-water: #335f60;
+  --landscape-water-deep: #285254;
+  --landscape-ripple: #91b9ad;
+  --landscape-tree: #183728;
+  --landscape-tree-trunk: #a0ad87;
+  --landscape-trail: #7d7052;
+  --landscape-trail-edge: #574e3b;
+  --landscape-sun: #e5d7a2;
+  --landscape-cloud: #405147;
+  --landscape-contour: #516e59;
+}
+html[data-theme="dark"] .walking-landscape-art { opacity: .65; }
+html[data-vision="contrast"] .walking-landscape-art { opacity: .22; }
+@media (max-width: 700px) {
+  /* Fit the whole valley along the bottom of narrow screens. */
+  .walking-landscape-art { position: absolute; bottom: 0; width: 100%; height: auto; aspect-ratio: 8 / 5; opacity: .65; }
+  .walking-landscape-veil { background: linear-gradient(180deg, color-mix(in srgb, var(--cream) 60%, transparent), color-mix(in srgb, var(--cream) 85%, transparent) 55%, color-mix(in srgb, var(--cream) 15%, transparent)); }
+  .landscape-motion-toggle { left: 14px; bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walking-landscape * { animation: none !important; }
+  .landscape-motion-toggle { display: none; }
+}
+@media print {
+  .walking-landscape, .landscape-motion-toggle { display: none; }
+}

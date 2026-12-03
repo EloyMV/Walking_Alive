@@ -119,7 +119,7 @@ La consulta se inicia al pulsar **Consultar previsión**. Se muestran datos real
 
 RouteRecommendations utiliza useRecommendations y recommendationService para consultar preferencias de nivel, presupuesto, duración y transporte. La elección devuelta por el servidor se puede aplicar con Elegir esta opción; se actualiza la variante seleccionada. Cambiar preferencias cancela la consulta y retira una recomendación anterior.
 
-RouteChat utiliza useRouteChat y chatService. Incluye preguntas sugeridas, historial y Borrar conversación. La conversación se reinicia al cambiar de variante; una respuesta cancelada no se incorpora al nuevo contexto.
+RouteChat utiliza useRouteChat y chatService. Incluye preguntas libres y sugeridas, historial, reintento de mensajes fallidos y Borrar conversación. Enter envía el mensaje y Mayús + Enter permite otra línea. Si falla el envío se conserva el borrador. La conversación se reinicia al cambiar de variante; una respuesta cancelada no se incorpora al nuevo contexto.
 
 Los servicios de asistentes utilizan aiApi.js para realizar peticiones públicas al gateway en `/api/ai`, que las reenvía a backend-IA. Recomendaciones y chat comparten useAiRequest para gestionar carga, errores y cancelación. Las consultas comienzan solo por una acción del usuario, no al abrir Details. La clave de Groq se mantiene en el servidor.
 

@@ -13,6 +13,7 @@ import './shop.css';
 import './dashboard.css';
 import './IA/assistants.css';
 import './accessibility.css';
+import './landscape.css';
 
 applyAccessibility(readAccessibility());
 
