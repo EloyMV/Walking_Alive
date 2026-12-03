@@ -10,8 +10,5 @@
 .chat-message-user { margin-left: auto; border-color: var(--accent); }
 .chat-message-user > span { color: var(--accent); }
 .chat-thinking { font-size: .8rem; color: var(--muted); margin: 0; }
-.chat-form { margin-top: 20px; }
-.chat-form textarea { width: 100%; min-width: 0; resize: vertical; max-height: 18rem; padding: 12px; border-radius: 9px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); font-size: .85rem; }
 .chat-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
-.chat-character-count { color: var(--muted); font-size: .65rem; }
-@media (max-width: 420px) { .chat-actions .button { flex: 1 1 100%; } .chat-character-count { margin-left: auto; } .chat-message { max-width: 100%; } }
+@media (max-width: 420px) { .chat-actions .button { flex: 1 1 100%; } .chat-message { max-width: 100%; } }
