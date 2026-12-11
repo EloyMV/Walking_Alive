@@ -72,6 +72,12 @@ export default function EntityList({ config }) {
       ? <button type="button" className="button button-small" disabled={Boolean(pending[item._id])} onClick={() => perform(item, () => collection.restoreItem(item._id))}>{pending[item._id] ? 'Restaurando…' : 'Restaurar'}</button>
       : <div className="card-actions">{pending[item._id] ? <span className="button button-ghost button-small" aria-disabled="true">Editar</span> : <Link className="button button-ghost button-small" to={`/${config.key}/${item._id}/edit`}>Editar</Link>}<button type="button" className="button button-danger button-small" disabled={Boolean(pending[item._id])} onClick={() => remove(item)}>Eliminar (borrado lógico)</button>{pending[item._id] && <small role="status">Guardando…</small>}</div> }
   ];
+  const tableGroups = [
+    { key: 'title', label: config.plural, columns: ['title'] },
+    { key: 'information', label: 'Información', columns: listFields.map((field) => field.name) },
+    { key: 'management', label: 'Gestión', columns: ['status', 'isActive'] },
+    { key: 'actions', label: 'Acciones', columns: ['actions'] }
+  ];
   const live = items.filter((item) => !item.deletedAt);
   const stats = [{ label: 'Registros', value: items.length }, { label: 'Disponibles', value: live.filter((item) => item.isActive !== false).length }, { label: 'No disponibles', value: live.filter((item) => item.isActive === false).length }, { label: 'Eliminados', value: items.length - live.length }];
 
@@ -79,6 +85,6 @@ export default function EntityList({ config }) {
     <div className="page-header routes-hero entity-hero"><div><p className="eyebrow">WALKINGALIVE · {config.plural.toUpperCase()}</p><h1>{config.plural}</h1><p className="muted">{config.description}</p></div><Link className="button" to={`/${config.key}/new`}>+ Crear {config.singular}</Link></div>
     <div className="route-stats" aria-label={`Resumen de ${config.plural.toLowerCase()}`}>{stats.map(({ label, value }) => <div className="route-stat" key={label}><small>{label}</small><strong>{loading ? '—' : value}</strong></div>)}</div>
     {error && <ErrorState message={error} onRetry={reload} />}{actionError && <ErrorState message={actionError} />}
-    {loading ? <Skeleton rows={4} /> : !error && <><p className="table-scroll-hint">Desliza la tabla para ver todos los campos y acciones →</p><DataTable rows={items} columns={columns} rowKey="_id" rowClassName={(item) => item.deletedAt ? 'route-row-deleted' : ''} emptyMessage={`No hay ${config.plural.toLowerCase()} todavía.`} /></>}
+    {loading ? <Skeleton rows={4} /> : !error && <DataTable rows={items} columns={columns} columnGroups={tableGroups} rowKey="_id" rowClassName={(item) => item.deletedAt ? 'route-row-deleted' : ''} emptyMessage={`No hay ${config.plural.toLowerCase()} todavía.`} />}
   </section>;
 }

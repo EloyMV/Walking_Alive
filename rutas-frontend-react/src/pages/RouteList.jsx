@@ -197,6 +197,13 @@ export default function RouteList() {
     }
   ];
 
+  const tableGroups = [
+    { key: 'title', label: 'Ruta', columns: ['title'] },
+    { key: 'information', label: 'Información', columns: ['relations', 'price', 'distanceKm'] },
+    { key: 'management', label: 'Gestión', columns: ['difficulty', 'status', 'isActive'] },
+    { key: 'actions', label: 'Acciones', columns: ['actions'] }
+  ];
+
   return (
     <section className="admin-routes-dashboard">
       <div className="page-header routes-hero">
@@ -228,7 +235,7 @@ export default function RouteList() {
           {filteringLoading ? <Skeleton rows={5} /> : !error && !filterError && (
             view === 'calendar' ? <RouteCalendar routes={filtered.items} month={filters.month} onMonthChange={(month) => setFilter('month', month, { resetPage: false })} /> :
             pageRows.length ? <>
-              {view === 'table' ? <><p className="table-scroll-hint">Desliza la tabla para consultar todas las columnas →</p><DataTable rows={pageRows} columns={columns} rowKey="_id" rowClassName={(route) => route.deletedAt ? 'route-row-deleted' : ''} /></> : <AdminRouteCards rows={pageRows} columns={columns} view={view} currency={filters.currency} />}
+              {view === 'table' ? <DataTable rows={pageRows} columns={columns} columnGroups={tableGroups} rowKey="_id" rowClassName={(route) => route.deletedAt ? 'route-row-deleted' : ''} /> : <AdminRouteCards rows={pageRows} columns={columns} view={view} currency={filters.currency} />}
               <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
             </> : <div className="catalog-empty"><h2>{filtered.items.length ? 'Esta página no tiene resultados' : 'No hay rutas con estos filtros'}</h2><p>Las rutas eliminadas se conservan y se pueden restaurar.</p><button type="button" className="button" onClick={filtered.items.length ? () => setPage(1) : clearFilters}>{filtered.items.length ? 'Volver a la primera página' : 'Limpiar filtros'}</button></div>
           )}

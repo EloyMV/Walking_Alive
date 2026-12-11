@@ -44,14 +44,46 @@ html[data-large-text="true"] .admin-dashboard-layout > .catalog-filters { --admi
 .admin-route-card.route-row-deleted { background: #d2d2d2; color: #444; border-color: #999; box-shadow: inset 5px 0 #6b6b6b; }
 .admin-route-card.route-row-deleted .admin-route-card-main strong { text-decoration: line-through; }
 .admin-route-card.route-row-deleted .entity-list-thumbnail { filter: grayscale(1); opacity: .6; }
-/* Las relaciones tienen una columna propia: los nombres nunca se comprimen letra a letra. */
-.data-table { table-layout: auto; }
-.data-table:has(.relation-badge) { min-width: 1040px; }
-.data-table td:first-child { min-width: 240px; }
-.data-table td:has(.relation-badge) { min-width: 220px; }
+/* La tabla se adapta al espacio disponible, también junto al panel de filtros. */
+.table-wrap { container-type: inline-size; overflow: visible; }
+.table-wrap .data-table { width: 100%; min-width: 0; table-layout: fixed; }
+.table-wrap .data-table th,
+.table-wrap .data-table td { min-width: 0; padding: 20px 14px; white-space: normal; overflow-wrap: anywhere; }
+.table-wrap .data-table th:last-child { width: 19%; }
+.table-wrap .data-table td { vertical-align: top; }
+.table-cell-label { display: none; }
+.table-cell-content { display: grid; gap: 16px; min-width: 0; }
+.table-field { min-width: 0; }
+.table-field > strong { display: block; font-size: .97rem; }
+.table-field-label { display: block; margin-bottom: 7px; color: var(--muted); font-size: .7rem; font-weight: 700; }
+.table-wrap .route-description { min-width: 0; max-width: none; }
+.table-wrap .entity-list-thumbnail { max-width: 100%; }
 .relation-badge { overflow-wrap: normal; word-break: normal; white-space: normal; max-width: 240px; }
-.data-table .relation-badge { min-width: 150px; }
+.table-wrap .relation-summary { min-width: 0; max-width: none; }
+.table-wrap .relation-badge { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.table-wrap .admin-list-value,
+.table-wrap .admin-list-summary { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.table-wrap .route-status,
+.table-wrap .route-difficulty { width: 100%; min-width: 0; max-width: 100%; }
+.table-wrap .availability-control { flex-wrap: wrap; white-space: normal; }
+.table-wrap .data-table .card-actions { display: grid; min-width: 0; gap: 8px; }
+.table-wrap .card-actions .button,
+.table-wrap td[data-column="actions"] > .table-cell-content .button { width: 100%; min-width: 0; max-width: none; white-space: normal; text-align: center; }
 .admin-route-card .relation-badge { max-width: 100%; overflow-wrap: break-word; }
+@container (max-width: 760px) {
+  .table-wrap .data-table,
+  .table-wrap .data-table tbody { display: block; }
+  .table-wrap .data-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .table-wrap .data-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 2px solid var(--border); }
+  .table-wrap .data-table tbody tr:last-child { border-bottom: 0; }
+  .table-wrap .data-table td { display: block; padding: 20px; border-bottom: 0; }
+  .table-cell-label { display: block; margin-bottom: 14px; color: var(--muted); font-size: .7rem; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; }
+}
+@container (max-width: 440px) {
+  .table-wrap .data-table tbody tr { grid-template-columns: minmax(0, 1fr); }
+  .table-wrap .data-table td { padding: 16px 20px; }
+  .table-wrap .data-table td + td { border-top: 1px solid var(--border); }
+}
 .route-calendar { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: #fffef9; }
 .calendar-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px; }
 .calendar-toolbar h3 { margin: 0; font-size: 1.25rem; text-transform: capitalize; }
