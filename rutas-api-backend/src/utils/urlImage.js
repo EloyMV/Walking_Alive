@@ -24,7 +24,8 @@ const imageUrlSchema = z.string()
 
 export const urlImageSchema = z.preprocess(
   (value) => value === null || typeof value === 'string' ? normalizeImageUrls(value) : value,
-  z.array(imageUrlSchema, { error: 'url_image debe ser una lista de URLs' }).default([])
+  // Omitir el campo en un PATCH conserva la galería. El modelo aplica [] al crear.
+  z.array(imageUrlSchema, { error: 'url_image debe ser una lista de URLs' }).optional()
 );
 
 export const imageUrlsValidator = (value) =>

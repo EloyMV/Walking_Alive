@@ -8,7 +8,7 @@ import { ROUTE_STATUSES } from '../utils/routeStatus.js';
 import { urlImageSchema } from '../utils/urlImage.js';
 
 const routeStatus = z.enum(ROUTE_STATUSES, {
-  errorMap: () => ({ message: 'El estado debe ser programado, en curso o finalizado' })
+  error: 'El estado debe ser programado, en curso o finalizado'
 });
 
 const routeIdParams = z.object({

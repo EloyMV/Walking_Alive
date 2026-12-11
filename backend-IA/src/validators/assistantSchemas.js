@@ -10,7 +10,7 @@ export const recommendationBody = z.object({
     maxPrice: z.string().trim().max(34).regex(/^\d+(\.\d+)?$/).optional(),
     maxDurationMinutes: z.number().int().min(1).max(2880).optional(),
     transport: z.enum(['any', 'included', 'not_included']).default('any')
-  }).strict().default({})
+  }).strict().prefault({})
 }).strict();
 
 const history = z.array(z.object({

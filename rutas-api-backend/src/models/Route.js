@@ -127,11 +127,10 @@ routeSchema.post('init', function normalizeExistingStatus(route) {
   route.status = normalizeLegacyRouteStatus(route.status);
 });
 
-routeSchema.pre(/^find/, function excludeDeleted(next) {
+routeSchema.pre(/^find/, function excludeDeleted() {
   if (!this.getOptions().includeDeleted) {
     this.where({ deletedAt: null });
   }
-  next();
 });
 
 export const Route = mongoose.model('Route', routeSchema);

@@ -86,7 +86,7 @@ export const routeRepository = {
     const route = await Route.findOneAndUpdate(
       { _id: id, deletedAt: null },
       { $set: { deletedAt: new Date(), isActive: false } },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate(routePopulate);
     return route;
   },
@@ -95,7 +95,7 @@ export const routeRepository = {
     const route = await Route.findOneAndUpdate(
       { _id: id, deletedAt: null },
       { $set: { isActive } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate(routePopulate);
     return route;
   },
@@ -123,7 +123,7 @@ export const routeRepository = {
     const route = await Route.findOneAndUpdate(
       { _id: id, deletedAt: { $ne: null } },
       { $set: { deletedAt: null, isActive: true } },
-      { new: true, runValidators: true, includeDeleted: true }
+      { returnDocument: 'after', runValidators: true, includeDeleted: true }
     ).populate(routePopulate);
     return route;
   }

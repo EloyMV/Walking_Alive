@@ -10,10 +10,12 @@ import { User } from '../src/models/User.js';
 import { Variant } from '../src/models/Variant.js';
 import { swaggerDocument } from '../src/config/swagger.js';
 import { urlImageSchema } from '../src/utils/urlImage.js';
+import { updateRouteSchema } from '../src/routes/routeRoutes.js';
+import { profileBody } from '../src/validators/userSchemas.js';
 
 const imageModels = [Route, Category, Location, Guide, Variant, User];
 
-test('url_image es una lista opcional y valida URLs HTTP/HTTPS en los seis modelos', () => {
+test('url_image es una lista opcional y valida URLs HTTP/HTTPS en los seis modelos', async () => {
   const validUrl = 'https://images.example.test/hiking.jpg';
   for (const model of imageModels) {
     const path = model.schema.path('url_image');
@@ -26,7 +28,7 @@ test('url_image es una lista opcional y valida URLs HTTP/HTTPS en los seis model
     ]);
     assert.deepEqual(new model({ url_image: validUrl }).url_image, [validUrl]);
     assert.deepEqual(new model({ url_image: null }).url_image, []);
-    assert.equal(new model({ url_image: [validUrl, 'ftp://images.example.test/hiking.jpg'] }).validateSync()?.errors?.url_image?.name, 'ValidatorError');
+    await assert.rejects(new model({ url_image: [validUrl, 'ftp://images.example.test/hiking.jpg'] }).validate(), (error) => error.errors?.url_image?.name === 'ValidatorError');
   }
   assert.equal(Role.schema.path('url_image'), undefined);
   assert.equal(mongoose.models.Image, undefined);
@@ -58,4 +60,15 @@ test('Validación compartida de url_image acepta HTTP/HTTPS y null, y rechaza va
   ]) {
     assert.equal(urlImageSchema.safeParse(value).success, false);
   }
+});
+
+
+test('Los PATCH parciales conservan las imágenes omitidas y permiten borrarlas explícitamente', () => {
+  const params = { id: '507f1f77bcf86cd799439011' };
+  assert.deepEqual(updateRouteSchema.parse({ params, body: { status: 'finalizado' } }).body, { status: 'finalizado' });
+  assert.deepEqual(profileBody.parse({ name: 'Eloy' }), { name: 'Eloy' });
+  assert.deepEqual(updateRouteSchema.parse({ params, body: { url_image: [] } }).body, { url_image: [] });
+  assert.deepEqual(profileBody.parse({ url_image: null }), { url_image: [] });
+  assert.equal(updateRouteSchema.safeParse({ params, body: {} }).success, false);
+  assert.equal(profileBody.safeParse({}).success, false);
 });

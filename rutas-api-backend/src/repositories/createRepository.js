@@ -54,7 +54,7 @@ export const createRepository = (model, writableFields, populate = []) => {
       const document = await model.findOneAndUpdate(
         { _id: id, deletedAt: null },
         { $set: { deletedAt: new Date(), isActive: false } },
-        { new: true }
+        { returnDocument: 'after' }
       ).populate(populate);
       return document;
     },
@@ -63,7 +63,7 @@ export const createRepository = (model, writableFields, populate = []) => {
       const document = await model.findOneAndUpdate(
         { _id: id, deletedAt: null },
         { $set: { isActive } },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       ).populate(populate);
       return document;
     },
@@ -91,7 +91,7 @@ export const createRepository = (model, writableFields, populate = []) => {
       const document = await model.findOneAndUpdate(
         { _id: id, deletedAt: { $ne: null } },
         { $set: { deletedAt: null, isActive: true } },
-        { new: true, runValidators: true, includeDeleted: true }
+        { returnDocument: 'after', runValidators: true, includeDeleted: true }
       ).populate(populate);
       return document;
     }
