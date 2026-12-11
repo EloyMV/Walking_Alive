@@ -4,7 +4,7 @@ API RESTful desarrollada con Node.js, Express y MongoDB para la gestión de ruta
 
 ## Requisitos Previos
 
-- Node.js (v18 o superior)
+- Node.js 22.12 o superior de la rama 22, o Node.js 24 o superior
 - MongoDB ejecutándose localmente o una URI válida de MongoDB Atlas.
 
 ## Instalación y Configuración
@@ -53,7 +53,7 @@ Con el servidor en marcha, la interfaz de **Swagger UI** está disponible en:
 | POST | `/api/auth/login` | Público; cuerpo `{ "email": "admin@walkingalive.local", "password": "tu contraseña" }` |
 | POST | `/api/auth/logout` | Usuario autenticado; revoca el Bearer token actual y devuelve 204 sin cuerpo |
 | GET | `/api/profile/me` | Usuario autenticado; consulta su propio perfil |
-| PATCH | `/api/profile/me` | Usuario autenticado; actualiza solo `name`, `lastName`, `username`, `email`, `phone` y `url_image` |
+| PATCH | `/api/profile/me` | Usuario autenticado; actualiza solo `name`, `lastName`, `username`, `email`, `phone`, `url_image` y `accessibility` |
 
 El login devuelve `{ token, tokenType: "Bearer", expiresIn: "1h", user }`. Envía el token en `Authorization: Bearer <token>` en las llamadas privadas. En Swagger, usa el botón **Authorize**. El JWT contiene `userId`, `role`, caducidad, emisor y audiencia; solo se acepta la firma HS256 configurada.
 
@@ -85,7 +85,7 @@ El frontend envía el token Bearer para consumir estas rutas desde su cliente AP
 
 ### Catálogo público (Shop)
 
-La API de lectura `/api/shop` prepara las tres futuras páginas sin modificar los CRUD administrativos:
+La API de lectura `/api/shop` prepara las tres páginas del catálogo sin modificar los CRUD administrativos:
 
 | Método | Ruta | Uso |
 | --- | --- | --- |

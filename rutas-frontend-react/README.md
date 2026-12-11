@@ -3,7 +3,7 @@
 Frontend React + Vite conectado a la API REST de rutas.
 
 ## Requisitos
-- Node.js compatible con la versión instalada de Vite y Node.js 20.11 o superior para el gateway.
+- Node.js 22.12 o superior de la rama 22, o Node.js 24 o superior.
 - API Gateway ejecutándose en `http://localhost:3002`, con la API principal en el puerto 3000 y el backend IA en el 3001.
 
 ## Instalación
@@ -69,7 +69,7 @@ Verificación: `npm test` comprueba credenciales, envío del token, expiración 
 
 `shopService` consume únicamente `/api/shop`, sin JWT. `useRoutes` carga el catálogo, sus opciones de filtros y el detalle; cancela solicitudes anteriores al navegar para evitar resultados desfasados. El antiguo hook administrativo se llama ahora `useAdminRoutes` y conserva `RoutesContext`.
 
-`useFilters` utiliza la URL como fuente de los filtros: `q`, `categoryId`, `locationId`, `minPrice`, `maxPrice`, `sort`, `page`, `limit` y `currency`. Se pueden compartir enlaces, recargar y usar Atrás/Adelante sin perder los filtros. Cambiar un filtro reinicia la página; cambiar de categoría limpia el destino. Buscar se aplica al enviar el formulario. Categoría, destino y ordenación actualizan la query string al seleccionarlos; la barra de precio tiene dos extremos y campos para introducir importes, y actualiza la URL automáticamente tras una pausa de 350 ms. Sus límites se obtienen de las variantes disponibles para categoría, destino y búsqueda; no se recortan al aplicar el propio precio.
+`useFilters` utiliza la URL como fuente de los filtros: `q`, `categoryId`, `locationId`, `minPrice`, `maxPrice`, `sort`, `page`, `limit` y `currency`. Se pueden compartir enlaces, recargar y usar Atrás/Adelante sin perder los filtros. Cambiar un filtro reinicia la página; cambiar de categoría limpia el destino. Buscar se aplica al enviar el formulario. Categoría, destino y ordenación actualizan la query string al seleccionarlos; la barra de precio tiene dos extremos y campos para introducir importes, avanza en intervalos de 0,25 € y actualiza la URL automáticamente tras una pausa de 350 ms. Sus límites se obtienen de las variantes disponibles para categoría, destino y búsqueda; no se recortan al aplicar el propio precio.
 
 Los componentes `Search`, `Select`, `Pagination`, `Carousel`, `CollectionCarousel`, `CatalogFilters` y `RouteCard` comparten la estética de WalkingAlive con estilos acotados en `shop.css`. El carrusel permite elegir imágenes con flechas y miniaturas, sin reproducción automática. Las imágenes ausentes o con errores muestran una alternativa visual. `PriceRangeFilter` permite ajustar el precio arrastrando sus dos extremos, con teclado o escribiendo los importes. El listado muestra el número de opciones, sin una dificultad o distancia fija; los enlaces antiguos con filtros por kilómetros se limpian automáticamente.
 
@@ -83,7 +83,7 @@ Home, Shop y Details son públicas. Perfil requiere `AuthGuard`; administración
 
 Shop permite alternar tarjetas y lista; la vista se conserva en la URL mediante `view`. Estos parámetros de presentación nunca se envían al endpoint público.
 
-El dashboard de rutas (`/routes`) reutiliza búsqueda, categoría, destino, precio, ordenación y paginación, y añade filtros de estado, disponibilidad y borrado lógico. Filtra los conjuntos completos de rutas y variantes ya cargados mediante servicios protegidos; el precio se calcula con variantes no eliminadas de la moneda seleccionada, incluidas las desactivadas para poder administrarlas. Los dos límites de precio deben cumplirse en una misma variante. Los nombres de relaciones tienen espacio suficiente en las tablas y estas se desplazan horizontalmente cuando hace falta.
+El dashboard de rutas (`/routes`) reutiliza búsqueda, categoría, destino, precio, ordenación y paginación, y añade filtros de estado, disponibilidad y borrado lógico. Filtra los conjuntos completos de rutas y variantes ya cargados mediante servicios protegidos; el precio se calcula con variantes no eliminadas de la moneda seleccionada, incluidas las desactivadas para poder administrarlas. Los dos límites de precio deben cumplirse en una misma variante. Las tablas agrupan información, gestión y acciones en columnas adaptables. En pantallas pequeñas las celdas se apilan con sus etiquetas, manteniendo editar, eliminar y restaurar dentro del ancho visible.
 
 Administración ofrece tabla, tarjetas, lista y calendario. El calendario es exclusivo de `AdminGuard`, conserva `view=calendar` y `month=AAAA-MM` en la URL y aplica todos los filtros sin limitarse a la página actual. Agrupa por fecha de salida en horario de Madrid, enlaza a edición y separa las rutas sin fecha. Tabla, tarjetas y lista conservan las acciones de estado, dificultad, disponibilidad, borrado lógico y restauración.
 

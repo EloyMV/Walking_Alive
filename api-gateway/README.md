@@ -15,7 +15,7 @@ La regla de IA se evalúa antes que `/api`. Los parámetros de búsqueda, slugs,
 
 ## Arranque
 
-Requiere Node.js 20.11 o superior. Arranca la API principal y el backend IA; después, desde esta carpeta:
+Requiere Node.js 22.12 o superior de la rama 22, o Node.js 24 o superior. Arranca la API principal y el backend IA; después, desde esta carpeta:
 
 ```powershell
 npm install

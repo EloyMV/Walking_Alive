@@ -1,0 +1,19 @@
+{
+  "name": "walkingalive",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arranque conjunto de los servicios de WalkingAlive",
+  "scripts": {
+    "dev": "concurrently --kill-others --names API,IA,GATEWAY,WEB --prefix-colors blue,magenta,cyan,green \"npm --prefix rutas-api-backend run dev\" \"npm --prefix backend-IA run dev\" \"npm --prefix api-gateway run dev\" \"npm --prefix rutas-frontend-react run dev -- --strictPort\"",
+    "install:all": "npm ci --prefix rutas-api-backend && npm ci --prefix backend-IA && npm ci --prefix api-gateway && npm ci --prefix rutas-frontend-react",
+    "test": "npm --prefix rutas-api-backend test && npm --prefix backend-IA test && npm --prefix api-gateway test && npm --prefix rutas-frontend-react test",
+    "build": "npm --prefix rutas-frontend-react run build",
+    "check": "npm test && npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  }
+}

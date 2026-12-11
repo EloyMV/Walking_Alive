@@ -4,7 +4,7 @@ Servicio Express independiente en el puerto **3001** con cuatro asistentes de De
 
 ## Arranque
 
-Requiere Node.js 20.11 o superior y el catálogo de WalkingAlive funcionando en el puerto 3000.
+Requiere Node.js 22.12 o superior de la rama 22, o Node.js 24 o superior y el catálogo de WalkingAlive funcionando en el puerto 3000.
 
 1. Instala las dependencias con npm install.
 2. Copia .env.example a .env si todavía no existe.
