@@ -43,3 +43,9 @@ test('La administración admite métricas por variante y permite volver a hereda
   assert.equal(inherited.durationMinutes, null);
   assert.equal(createEntitySchema(config).safeParse({ ...payload, distanceKm: '0' }).success, false);
 });
+
+test('Los límites se alinean a cuartos de euro sin excluir precios con otros céntimos', () => {
+  assert.deepEqual(priceSliderBounds({ min: '14.99', max: '65.17' }), { min: 14.75, max: 65.25, disabled: false });
+  assert.deepEqual(priceSliderBounds({ min: '14.99', max: '14.99' }), { min: 14.99, max: 14.99, disabled: true });
+  assert.equal(priceSliderBounds({ min: '15.20', max: '15.10' }).disabled, true);
+});
