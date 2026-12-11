@@ -25,7 +25,7 @@
     },
     "recommendedEquipment": "Botas de montaña, agua y abrigo",
     "slug": "ruta-del-cares",
-    "status": "scheduled",
+    "status": "programado",
     "isActive": true,
     "deletedAt": null,
     "createdAt": {
@@ -33,6 +33,9 @@
     },
     "updatedAt": {
       "$date": "2026-10-20T12:00:00Z"
-    }
+    },
+    "url_image": [
+      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80"
+    ]
   }
 ]

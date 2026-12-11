@@ -9,7 +9,7 @@
     "name": "María",
     "lastName": "Pérez",
     "email": "maria@example.com",
-    "passwordHash": "HASH_DE_EJEMPLO_NO_VALIDO",
+    "passwordHash": "$argon2id$v=19$m=65536,t=3,p=1$pi31XO8awL0mjtqDdqopVA$nuiiQ+XIlRJwByYv978WXpxMe1Fh9w9LEggVw2gieUo",
     "phone": null,
     "slug": "maria-perez",
     "status": "enabled",
@@ -20,6 +20,9 @@
     },
     "updatedAt": {
       "$date": "2026-10-20T12:00:00Z"
-    }
+    },
+    "url_image": [
+      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=1200&q=80"
+    ]
   }
 ]

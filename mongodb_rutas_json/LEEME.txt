@@ -1,8 +1,20 @@
-BASE DE DATOS: gestion_rutas
+EJEMPLOS PARA MONGODB COMPASS
 
-8 colecciones JSON en formato Extended JSON (ObjectId, fechas y Decimal128).
-En MongoDB Compass, crea la base gestion_rutas y cada colección; usa Add Data > Import JSON para importar su archivo.
-Las rutas se relacionan con categorías, ubicaciones, guías y usuarios por ObjectId.
-Las imágenes de ejemplo usan rutas y guía como propietarios.
-Las URLs /uploads/ son rutas de ejemplo, no archivos de imagen incluidos.
-Las contraseñas son marcadores de ejemplo: genera hashes reales antes de habilitar el login.
+La forma recomendada de preparar el proyecto es npm run seed en rutas-api-backend,
+con SEED_PASSWORD configurada. Genera 13 rutas, 52 variantes y cuentas de prueba.
+El seed sustituye los datos de demostración existentes: úsalo en una base de pruebas.
+
+Estos siete JSON son una alternativa mínima e independiente, en Extended JSON:
+roles, users, categories, locations, guides, routes y variants.
+Importa sus arrays en una base vacía, en ese orden, con MongoDB Compass.
+Configura MONGODB_URI para que la API apunte a esa misma base (por defecto rutas_db).
+
+Todas las referencias ObjectId enlazan con documentos incluidos en estos archivos.
+Los importes usan Decimal128 y las fechas, Date. Las rutas usan estado programado.
+Las imágenes están en url_image de cada documento, excepto en roles.
+No se necesita ninguna colección images. revoke_token se crea al cerrar una sesión.
+
+La cuenta administrativa de estos JSON utiliza la contraseña de demostración
+WalkingAliveDemo2026! (guardada como hash Argon2id). No es la contraseña de las
+cuentas existentes ni de los usuarios generados por el seed. Cámbiala antes de usar
+estos ejemplos fuera del entorno de pruebas. Las fotografías requieren Internet.
