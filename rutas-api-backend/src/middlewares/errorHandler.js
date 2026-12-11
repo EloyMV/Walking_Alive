@@ -1,8 +1,18 @@
 import { ZodError } from 'zod';
 
 export const errorHandler = (err, req, res, next) => {
-  let statusCode = err.statusCode || 500;
+  if (res.headersSent) return next(err);
+  let statusCode = err.statusCode || err.status || 500;
   let message = err.message || 'Error interno del servidor';
+
+  if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'El cuerpo de la petición no es JSON válido';
+  }
+  if (err.type === 'entity.too.large') {
+    statusCode = 413;
+    message = 'El cuerpo de la petición es demasiado grande';
+  }
 
   if (err instanceof ZodError) {
     statusCode = 400;
